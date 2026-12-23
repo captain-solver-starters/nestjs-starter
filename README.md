@@ -1,12 +1,12 @@
 # nestjs-starter
 
-A NestJS starter project that holds **shared NestJS modules**.
+A NestJS starter project that holds **reusable NestJS modules**.
 
-This repository is not an application. You can start it like any NestJS project, but it does nothing: it has no  business logic. It is the **source of shared modules** for our scaffold CLI.
+This repository is not an application. You can start it like any NestJS project, but it does nothing: it has no  business logic. It is the **source of reusable modules** for our scaffold CLI.
 
 ## Running the project locally
 
-You only need to run the project when you work on the shared modules: to check that they compile, start and pass their tests.
+You only need to run the project when you work on the reusable modules: to check that they compile, start and pass their tests.
 
 ```bash
 npm install
