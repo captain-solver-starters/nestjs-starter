@@ -8,6 +8,10 @@ import type { Env } from './env.schema.js';
 export class ConfigService {
   constructor(private readonly config: NestConfigService<Env, true>) {}
 
+  getPort() {
+    return this.config.get('PORT', { infer: true });
+  }
+
   getPostgresConfig() {
     return {
       type: 'postgres',

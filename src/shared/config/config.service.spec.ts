@@ -3,6 +3,8 @@ import { ConfigService } from './config.service.js';
 import type { Env } from './env.schema.js';
 
 const env: Env = {
+  NODE_ENV: 'test',
+  PORT: 3001,
   POSTGRES_HOST: 'postgres-host',
   POSTGRES_PORT: 5433,
   POSTGRES_USER: 'user',
@@ -16,6 +18,10 @@ describe('ConfigService', () => {
   const config = new ConfigService({
     get: (key: keyof Env) => env[key],
   } as unknown as NestConfigService<Env, true>);
+
+  it('returns port', () => {
+    expect(config.getPort()).toBe(3001);
+  });
 
   it('returns postgres config with schema synchronization turned off', () => {
     expect(config.getPostgresConfig()).toEqual({
