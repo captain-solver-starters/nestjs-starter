@@ -10,6 +10,8 @@ You only need to run the project when you work on the reusable modules: to check
 
 ```bash
 npm install
+cp -n .env.example .env
+docker compose -f docker-compose.postgres.yml up -d
 
 npm run start         # start once
 npm run start:dev     # start in watch mode

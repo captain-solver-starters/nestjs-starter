@@ -1,0 +1,30 @@
+services:
+  redis:
+    image: redis:8.6-alpine
+    container_name: redis
+    restart: unless-stopped
+    command: ['redis-server', '--appendonly', 'yes']
+    ports:
+      - '127.0.0.1:${REDIS_PORT:-6379}:6379'
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis-commander:
+    image: ghcr.io/joeferner/redis-commander:1.0.2
+    container_name: redis-commander
+    restart: unless-stopped
+    environment:
+      REDIS_HOSTS: local:redis:6379
+    ports:
+      - '127.0.0.1:${REDIS_COMMANDER_PORT:-18081}:8081'
+    depends_on:
+      redis:
+        condition: service_healthy
+
+volumes:
+  redis_data:

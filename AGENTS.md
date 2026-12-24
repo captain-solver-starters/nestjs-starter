@@ -1,3 +1,5 @@
+Rule #1: When you work, don't add any comments to code and to md files.
+
 # AGENTS.md
 
 ## NestJS
