@@ -2,18 +2,21 @@ import { Module } from '@nestjs/common';
 import { DrizzleModule, getDrizzleToken } from '@nestjs/drizzle';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { relations } from '@/db/relations.js';
-import { ConfigModule } from '@/shared/config/config.module.js';
-import { ConfigService } from '@/shared/config/config.service.js';
+import {
+  ConfigModule,
+  type ConfigType,
+} from '@/shared/config/config.module.js';
+import { drizzlePostgresConfig } from './drizzle-postgres.config.js';
 
 @Module({
   imports: [
     DrizzleModule.forRootAsync({
       name: 'postgres',
-      imports: [ConfigModule],
-      inject: [ConfigService],
-      useFactory: (config: ConfigService) => ({
+      imports: [ConfigModule.forFeature(drizzlePostgresConfig)],
+      inject: [drizzlePostgresConfig.KEY],
+      useFactory: (connection: ConfigType<typeof drizzlePostgresConfig>) => ({
         drizzle,
-        connection: config.getPostgresConfig(),
+        connection,
         relations,
       }),
     }),

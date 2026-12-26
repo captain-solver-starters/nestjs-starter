@@ -5,20 +5,23 @@ import {
   type OnApplicationShutdown,
 } from '@nestjs/common';
 import { Redis } from 'ioredis';
-import { ConfigModule } from '@/shared/config/config.module.js';
-import { ConfigService } from '@/shared/config/config.service.js';
+import {
+  ConfigModule,
+  type ConfigType,
+} from '@/shared/config/config.module.js';
+import { redisConfig } from './redis.config.js';
 
 export const REDIS = Symbol('REDIS');
 
 @Module({
-  imports: [ConfigModule],
+  imports: [ConfigModule.forFeature(redisConfig)],
   providers: [
     {
       provide: REDIS,
-      inject: [ConfigService],
-      useFactory: (config: ConfigService) => {
+      inject: [redisConfig.KEY],
+      useFactory: (config: ConfigType<typeof redisConfig>) => {
         const logger = new Logger('RedisModule');
-        const redis = new Redis(config.getRedisConfig());
+        const redis = new Redis(config);
         redis.on('error', (error) => logger.error(error));
         return redis;
       },

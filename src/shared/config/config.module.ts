@@ -1,11 +1,21 @@
-import { Module } from '@nestjs/common';
-import { ConfigModule as NestConfigModule } from '@nestjs/config';
-import { ConfigService } from './config.service.js';
-import { envSchema } from './env.schema.js';
+import { Module, type DynamicModule } from '@nestjs/common';
+import {
+  ConfigModule as NestConfigModule,
+  type ConfigFactory,
+} from '@nestjs/config';
+
+export { registerAs, type ConfigType } from '@nestjs/config';
 
 @Module({
-  imports: [NestConfigModule.forRoot({ validationSchema: envSchema })],
-  providers: [ConfigService],
-  exports: [ConfigService],
+  imports: [NestConfigModule.forRoot()],
 })
-export class ConfigModule {}
+export class ConfigModule {
+  static forFeature(config: ConfigFactory): DynamicModule {
+    const feature = NestConfigModule.forFeature(config);
+    return {
+      module: ConfigModule,
+      imports: [feature],
+      exports: [feature],
+    };
+  }
+}

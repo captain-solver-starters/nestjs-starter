@@ -1,7 +1,7 @@
 import { defineConfig } from 'drizzle-kit';
-import { envSchema } from './src/shared/config/env.schema.js';
+import { drizzlePostgresEnvSchema } from './src/shared/drizzle-postgres/drizzle-postgres.config.js';
 
-const env = envSchema.parse(process.env);
+const env = drizzlePostgresEnvSchema.parse(process.env);
 
 export default defineConfig({
   dialect: 'postgresql',
