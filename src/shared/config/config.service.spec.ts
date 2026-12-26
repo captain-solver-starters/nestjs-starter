@@ -23,16 +23,13 @@ describe('ConfigService', () => {
     expect(config.getPort()).toBe(3001);
   });
 
-  it('returns postgres config with schema synchronization turned off', () => {
+  it('returns postgres config', () => {
     expect(config.getPostgresConfig()).toEqual({
-      type: 'postgres',
       host: 'postgres-host',
       port: 5433,
-      username: 'user',
+      user: 'user',
       password: 'secret',
       database: 'db',
-      synchronize: false,
-      autoLoadEntities: true,
     });
   });
 

@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService as NestConfigService } from '@nestjs/config';
-import type { TypeOrmModuleOptions } from '@nestjs/typeorm';
 import type { RedisOptions } from 'ioredis';
+import type { PoolConfig } from 'pg';
 import type { Env } from './env.schema.js';
 
 @Injectable()
@@ -14,15 +14,12 @@ export class ConfigService {
 
   getPostgresConfig() {
     return {
-      type: 'postgres',
       host: this.config.get('POSTGRES_HOST', { infer: true }),
       port: this.config.get('POSTGRES_PORT', { infer: true }),
-      username: this.config.get('POSTGRES_USER', { infer: true }),
+      user: this.config.get('POSTGRES_USER', { infer: true }),
       password: this.config.get('POSTGRES_PASSWORD', { infer: true }),
       database: this.config.get('POSTGRES_DB', { infer: true }),
-      synchronize: false,
-      autoLoadEntities: true,
-    } satisfies TypeOrmModuleOptions;
+    } satisfies PoolConfig;
   }
 
   getRedisConfig() {
