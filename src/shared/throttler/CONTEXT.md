@@ -21,14 +21,14 @@ Import `ThrottlerModule` in the feature, protect the controller with `ThrottlerG
 To take the limits from environment variables, validate them in the config of the feature with `throttlerLimitSchema` and `throttlerTtlSecondsSchema`, and read them in `getLimits`:
 
 ```typescript
-const authEnvSchema = z.object({
+const authEmailPasswordEnvSchema = z.object({
   THROTTLER_SIGN_UP_LIMIT: throttlerLimitSchema.default(10),
   THROTTLER_SIGN_UP_TTL_SECONDS: throttlerTtlSecondsSchema.default(3600),
 });
 
-export const authThrottlerSignUp: ThrottlerDefinition = {
+export const authEmailPasswordThrottlerSignUp: ThrottlerDefinition = {
   getLimits: () => {
-    const env = authEnvSchema.parse(process.env);
+    const env = authEmailPasswordEnvSchema.parse(process.env);
     return {
       limit: env.THROTTLER_SIGN_UP_LIMIT,
       ttlSeconds: env.THROTTLER_SIGN_UP_TTL_SECONDS,
@@ -39,4 +39,4 @@ export const authThrottlerSignUp: ThrottlerDefinition = {
 
 ## Rules
 
-- Keep the limits of a feature that come from environment variables in its `<feature>.config.ts`, next to its other variables, such as `authThrottlerSignInByIp` in `src/features/auth/auth.config.ts`.
+- Keep the limits of a feature that come from environment variables in its `<feature>.config.ts`, next to its other variables.

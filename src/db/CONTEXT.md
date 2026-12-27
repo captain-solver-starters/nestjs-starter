@@ -14,7 +14,7 @@ It is a plain TypeScript layer, not a NestJS module. The connection is created i
 Services query the database through one shared `db` object. For `db.query` to be typed across all features, `Database` must include the tables and relations of every feature:
 
 ```typescript
-db.query.users.findFirst({ with: { identities: true } });
+db.query.users.findFirst({ with: { posts: true } });
 ```
 
 Drizzle has no entity classes to take this from. It infers everything from a single type, `typeof relations`:
