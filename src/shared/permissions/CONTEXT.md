@@ -7,13 +7,17 @@ Registers [`@nestjs/authorization`](https://docs.nestjs.com/security/authorizati
 Describe the permissions in a policy:
 
 ```typescript
+interface User {
+  roles: string[];
+}
+
 @Policy()
 export class CatsPolicy {
-  view(user: UserWithRoles | null): boolean {
+  view(user: User | null): boolean {
     return user !== null;
   }
 
-  delete(user: UserWithRoles | null): boolean {
+  delete(user: User | null): boolean {
     return user?.roles.includes('admin') ?? false;
   }
 }
@@ -35,6 +39,8 @@ export class CatsController {
 }
 ```
 
+`AuthorizationGuard` needs `request.user`: list the guard that sets it first.
+
 Import `PermissionsModule` in the feature and register the policy:
 
 ```typescript
@@ -53,4 +59,4 @@ export class CatsModule {}
 - Import `PermissionsModule`, not `AuthorizationModule` from `@nestjs/authorization`. Every `forRoot()` call creates another instance of that module.
 - Put `@UseGuards(AuthorizationGuard)` on the controller, not on its methods. A method without `@Can` is then closed. Without the guard, `@Can` is not enforced, and the application only logs an error at startup.
 - Keep a policy in the feature whose routes it protects.
-- The guard reads the user that authentication puts into the request, so the application must also import `AuthModule`.
+- This module does not authenticate anyone. `AuthorizationGuard` reads `request.user`, so the guard that sets it must run first: list it before `AuthorizationGuard` in `@UseGuards()`. Without it, policies receive `null`, as for a guest.

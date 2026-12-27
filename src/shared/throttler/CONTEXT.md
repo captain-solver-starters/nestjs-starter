@@ -21,17 +21,17 @@ Import `ThrottlerModule` in the feature, protect the controller with `ThrottlerG
 To take the limits from environment variables, validate them in the config of the feature with `throttlerLimitSchema` and `throttlerTtlSecondsSchema`, and read them in `getLimits`:
 
 ```typescript
-const authEmailPasswordEnvSchema = z.object({
-  THROTTLER_SIGN_UP_LIMIT: throttlerLimitSchema.default(10),
-  THROTTLER_SIGN_UP_TTL_SECONDS: throttlerTtlSecondsSchema.default(3600),
+const catsEnvSchema = z.object({
+  THROTTLER_CATS_CREATE_LIMIT: throttlerLimitSchema.default(10),
+  THROTTLER_CATS_CREATE_TTL_SECONDS: throttlerTtlSecondsSchema.default(3600),
 });
 
-export const authEmailPasswordThrottlerSignUp: ThrottlerDefinition = {
+export const catsThrottlerCreate: ThrottlerDefinition = {
   getLimits: () => {
-    const env = authEmailPasswordEnvSchema.parse(process.env);
+    const env = catsEnvSchema.parse(process.env);
     return {
-      limit: env.THROTTLER_SIGN_UP_LIMIT,
-      ttlSeconds: env.THROTTLER_SIGN_UP_TTL_SECONDS,
+      limit: env.THROTTLER_CATS_CREATE_LIMIT,
+      ttlSeconds: env.THROTTLER_CATS_CREATE_TTL_SECONDS,
     };
   },
 };
