@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { DiscoveryModule } from '@nestjs/core';
 import { ThrottlerModule as NestThrottlerModule } from '@nestjs/throttler';
-import { ConfigModule } from '@/shared/config/config.module.js';
+import { ConfigModule } from '@/shared/config';
 import { ThrottlerService } from './throttler.service.js';
 
 @Module({

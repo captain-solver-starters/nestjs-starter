@@ -2,7 +2,18 @@
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "rules": {
     "typescript/no-explicit-any": "off",
-    "typescript/no-floating-promises": "error"
+    "typescript/no-floating-promises": "error",
+    "no-restricted-imports": [
+      "error",
+      {
+        "patterns": [
+          {
+            "group": ["@/features/**/*.js", "@/shared/**/*.js"],
+            "message": "Import the module through its index.ts, for example '@/features/users'."
+          }
+        ]
+      }
+    ]
   },
   "env": {
     "node": true
@@ -18,6 +29,10 @@
               {
                 "group": ["**/features/**"],
                 "message": "shared must not import features."
+              },
+              {
+                "group": ["@/features/**/*.js", "@/shared/**/*.js"],
+                "message": "Import the module through its index.ts, for example '@/features/users'."
               }
             ]
           }

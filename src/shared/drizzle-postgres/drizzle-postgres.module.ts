@@ -3,10 +3,7 @@ import { DrizzleModule, getDrizzleToken } from '@nestjs/drizzle';
 import type { AnyRelations } from 'drizzle-orm';
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type { Pool } from 'pg';
-import {
-  ConfigModule,
-  type ConfigType,
-} from '@/shared/config/config.module.js';
+import { ConfigModule, type ConfigType } from '@/shared/config';
 import { drizzlePostgresConfig } from './drizzle-postgres.config.js';
 
 const connectionToken = getDrizzleToken('postgres');

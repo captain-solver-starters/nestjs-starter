@@ -1,6 +1,6 @@
 import type { PoolConfig } from 'pg';
 import { z } from 'zod';
-import { registerAs } from '@/shared/config/config.module.js';
+import { registerAs } from '@/shared/config';
 
 export const drizzlePostgresEnvSchema = z.object({
   POSTGRES_HOST: z.string().min(1).default('localhost'),

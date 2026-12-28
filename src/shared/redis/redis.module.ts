@@ -5,10 +5,7 @@ import {
   type OnApplicationShutdown,
 } from '@nestjs/common';
 import { Redis } from 'ioredis';
-import {
-  ConfigModule,
-  type ConfigType,
-} from '@/shared/config/config.module.js';
+import { ConfigModule, type ConfigType } from '@/shared/config';
 import { redisConfig } from './redis.config.js';
 
 export const REDIS = Symbol('REDIS');

@@ -1,6 +1,6 @@
 import type { RedisOptions } from 'ioredis';
 import { z } from 'zod';
-import { registerAs } from '@/shared/config/config.module.js';
+import { registerAs } from '@/shared/config';
 
 const redisEnvSchema = z.object({
   REDIS_HOST: z.string().min(1).default('localhost'),
