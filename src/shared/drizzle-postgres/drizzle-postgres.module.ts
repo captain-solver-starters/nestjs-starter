@@ -1,12 +1,15 @@
-import { Module } from '@nestjs/common';
+import { type DynamicModule, Module } from '@nestjs/common';
 import { DrizzleModule, getDrizzleToken } from '@nestjs/drizzle';
-import { drizzle } from 'drizzle-orm/node-postgres';
-import { relations } from '@/db/relations.js';
+import type { AnyRelations } from 'drizzle-orm';
+import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
+import type { Pool } from 'pg';
 import {
   ConfigModule,
   type ConfigType,
 } from '@/shared/config/config.module.js';
 import { drizzlePostgresConfig } from './drizzle-postgres.config.js';
+
+const connectionToken = getDrizzleToken('postgres');
 
 @Module({
   imports: [
@@ -17,13 +20,23 @@ import { drizzlePostgresConfig } from './drizzle-postgres.config.js';
       useFactory: (connection: ConfigType<typeof drizzlePostgresConfig>) => ({
         drizzle,
         connection,
-        relations,
       }),
     }),
   ],
-  providers: [
-    { provide: getDrizzleToken(), useExisting: getDrizzleToken('postgres') },
-  ],
-  exports: [getDrizzleToken()],
 })
-export class DrizzlePostgresModule {}
+export class DrizzlePostgresModule {
+  static forFeature(relations: AnyRelations): DynamicModule {
+    return {
+      module: DrizzlePostgresModule,
+      providers: [
+        {
+          provide: getDrizzleToken(),
+          inject: [connectionToken],
+          useFactory: ({ $client }: NodePgDatabase & { $client: Pool }) =>
+            drizzle({ client: $client, relations }),
+        },
+      ],
+      exports: [getDrizzleToken()],
+    };
+  }
+}

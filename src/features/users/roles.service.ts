@@ -1,14 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { and, eq, inArray } from 'drizzle-orm';
-import type { Database } from '@/db/database.js';
 import { roles, type RoleName } from './entities/role.entity.js';
 import { userRoles } from './entities/user-role.entity.js';
 import { users } from './entities/user.entity.js';
+import type { UsersDatabase } from './users.relations.js';
 
 @Injectable()
 export class RolesService {
-  constructor(@InjectDrizzle() private readonly db: Database) {}
+  constructor(@InjectDrizzle() private readonly db: UsersDatabase) {}
 
   async assign(userId: string, name: RoleName): Promise<void> {
     await this.db

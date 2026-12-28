@@ -1,4 +1,8 @@
 import { defineRelationsPart } from 'drizzle-orm';
+import type {
+  Database,
+  DatabaseExecutor,
+} from '@/shared/drizzle-postgres/drizzle-postgres.types.js';
 import { roles } from './entities/role.entity.js';
 import { userRoles } from './entities/user-role.entity.js';
 import { users } from './entities/user.entity.js';
@@ -32,3 +36,6 @@ export const usersRelations = defineRelationsPart(
     },
   }),
 );
+
+export type UsersDatabase = Database<typeof usersRelations>;
+export type UsersDatabaseExecutor = DatabaseExecutor<typeof usersRelations>;
