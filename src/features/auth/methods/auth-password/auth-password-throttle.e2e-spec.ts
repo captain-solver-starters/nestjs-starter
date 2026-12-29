@@ -19,6 +19,7 @@ describe('Auth password throttling (e2e)', () => {
   };
 
   beforeEach(async () => {
+    vi.stubEnv('TRUST_PROXY', '0');
     vi.stubEnv('THROTTLER_SIGN_UP_LIMIT', '1');
     vi.stubEnv('THROTTLER_SIGN_IN_BY_IP_LIMIT', '4');
     vi.stubEnv('THROTTLER_SIGN_IN_BY_ACCOUNT_LIMIT', '2');

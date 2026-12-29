@@ -29,3 +29,14 @@ export const defaultThrottler: ThrottlerDefinition = {
     };
   },
 };
+
+const trustProxyEnvSchema = z.object({
+  TRUST_PROXY: z
+    .string()
+    .min(1)
+    .transform((value) => (/^\d+$/.test(value) ? Number(value) : value))
+    .optional(),
+});
+
+export const readTrustProxy = (): string | number | undefined =>
+  trustProxyEnvSchema.parse(process.env).TRUST_PROXY;

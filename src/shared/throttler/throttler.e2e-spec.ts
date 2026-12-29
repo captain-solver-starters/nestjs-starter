@@ -7,7 +7,6 @@ import {
   UseGuards,
   type INestApplication,
 } from '@nestjs/common';
-import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import request from 'supertest';
@@ -129,6 +128,15 @@ class ThirdModule {}
 describe('ThrottlerModule (e2e)', () => {
   let app: INestApplication<App>;
 
+  const start = async (trustProxy?: string) => {
+    vi.stubEnv('TRUST_PROXY', trustProxy);
+    const moduleFixture = await Test.createTestingModule({
+      imports: [FirstModule, SecondModule, ThirdModule, TwinModule],
+    }).compile();
+    app = moduleFixture.createNestApplication();
+    await app.init();
+  };
+
   const send = async (path: string, count: number) => {
     const statuses: number[] = [];
     for (let i = 0; i < count; i++) {
@@ -142,11 +150,7 @@ describe('ThrottlerModule (e2e)', () => {
     vi.stubEnv('THROTTLER_DEFAULT_LIMIT', '3');
     vi.stubEnv('THROTTLER_DEFAULT_TTL_SECONDS', '60');
     vi.stubEnv('TEST_LIMIT', '2');
-    const moduleFixture = await Test.createTestingModule({
-      imports: [FirstModule, SecondModule, ThirdModule, TwinModule],
-    }).compile();
-    app = moduleFixture.createNestApplication();
-    await app.init();
+    await start('0');
   });
 
   afterEach(async () => {
@@ -195,7 +199,8 @@ describe('ThrottlerModule (e2e)', () => {
   });
 
   it('counts IPv6 addresses of one subnet together by the tracked field', async () => {
-    (app as unknown as NestExpressApplication).set('trust proxy', 'loopback');
+    await app.close();
+    await start('loopback');
     const postFrom = async (ip: string) =>
       (
         await request(app.getHttpServer())
@@ -207,6 +212,33 @@ describe('ThrottlerModule (e2e)', () => {
     await expect(postFrom('2001:db8:0:1::1')).resolves.toBe(200);
     await expect(postFrom('2001:db8:0:1::2')).resolves.toBe(429);
     await expect(postFrom('2001:db8:0:2::1')).resolves.toBe(200);
+  });
+
+  it('does not limit by address when the proxy setting is unknown', async () => {
+    await app.close();
+    await start();
+
+    await expect(send('/first/default', 4)).resolves.toEqual([
+      200, 200, 200, 200,
+    ]);
+    await expect(send('/first/strict', 2)).resolves.toEqual([200, 200]);
+    await expect(send('/twin-a/shared', 2)).resolves.toEqual([200, 200]);
+  });
+
+  it('counts only by the tracked field when the proxy setting is unknown', async () => {
+    await app.close();
+    await start();
+    const post = async (id: string) =>
+      (
+        await request(app.getHttpServer())
+          .post('/first/tracked')
+          .set('X-Forwarded-For', '203.0.113.7')
+          .send({ id })
+      ).status;
+
+    await expect(post('a')).resolves.toBe(200);
+    await expect(post('a')).resolves.toBe(429);
+    await expect(post('b')).resolves.toBe(200);
   });
 
   it('skips a tracked limit without the field', async () => {

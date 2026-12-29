@@ -37,6 +37,20 @@ export const catsThrottlerCreate: ThrottlerDefinition = {
 };
 ```
 
+## Client address
+
+Limits count requests per IP address, so the module needs to know whether the app is behind a proxy. It reads `TRUST_PROXY` and passes it to the Express setting `trust proxy` when the application starts:
+
+| `TRUST_PROXY`                        | Limits without `trackBy`      | Limits with `trackBy`      |
+| ------------------------------------ | ----------------------------- | -------------------------- |
+| Not set                              | Off                           | Per field only             |
+| `0`, no proxy                        | Per address of the connection | Per that address and field |
+| Address, subnet or number of proxies | Per client address            | Per that address and field |
+
+Always set `TRUST_PROXY` in production: without it, the application starts with the limits per IP address off. In tests of limits per IP address, set it to `0` with `vi.stubEnv()` before `app.init()`.
+
+The setting applies to the whole application: it also changes `req.protocol`, `req.host` and `req.hostname`. The module works only with the Express adapter.
+
 ## Rules
 
 - Keep the limits of a feature that come from environment variables in its `<feature>.config.ts`, next to its other variables.

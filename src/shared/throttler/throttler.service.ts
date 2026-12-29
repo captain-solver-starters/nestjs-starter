@@ -65,6 +65,9 @@ const readField = (body: unknown, field: string): string | undefined => {
   return typeof value === 'string' ? value.trim().toLowerCase() : undefined;
 };
 
+const isIpKnown = (request: Record<string, any>): boolean =>
+  request.app.get('trust proxy') !== false;
+
 @Injectable()
 export class ThrottlerService implements ThrottlerOptionsFactory {
   constructor(
@@ -109,7 +112,9 @@ export class ThrottlerService implements ThrottlerOptionsFactory {
       name: getName(definition),
       limit,
       ttl: seconds(ttlSeconds),
-      skipIf: (context) => !this.isUsed(definition, context),
+      skipIf: (context) =>
+        !this.isUsed(definition, context) ||
+        !isIpKnown(context.switchToHttp().getRequest()),
       generateKey: (context, tracker) => {
         if (key !== undefined) {
           return JSON.stringify(['shared', key, tracker]);
@@ -133,8 +138,12 @@ export class ThrottlerService implements ThrottlerOptionsFactory {
       skipIf: (context) =>
         !this.isUsed(definition, context) ||
         !readField(context.switchToHttp().getRequest().body, trackBy),
-      getTracker: (request) =>
-        `${normalizeIp(request.ip, DEFAULT_IPV6_SUBNET_PREFIX)}:${readField(request.body, trackBy)}`,
+      getTracker: (request) => {
+        const field = readField(request.body, trackBy);
+        return isIpKnown(request)
+          ? `${normalizeIp(request.ip, DEFAULT_IPV6_SUBNET_PREFIX)}:${field}`
+          : `${field}`;
+      },
     };
   }
 
