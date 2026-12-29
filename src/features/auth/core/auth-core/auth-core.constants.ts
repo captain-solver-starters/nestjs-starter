@@ -1,0 +1,3 @@
+export const SESSION_TRANSPORT = Symbol('SESSION_TRANSPORT');
+
+export const TOKEN_TRANSPORT = Symbol('TOKEN_TRANSPORT');

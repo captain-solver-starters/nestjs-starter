@@ -1,8 +1,19 @@
 # `src/features/auth`
 
-Configures [`@nestjs/authentication`](https://docs.nestjs.com/security/authentication): stores sessions and refresh tokens in Postgres, and loads the current user with their roles on every request.
+Signs users in and answers one question for the other features: who is making the request. The folder holds several modules, and each has its own `index.ts`.
 
-It does not know how a user proves who they are. Each way to sign in is a separate feature on top of this one, such as `src/features/auth-email-password`, which verifies the credentials and then calls `SignInService` or `TokenService`.
+| Module                    | What it does                                                                                                          |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `core/auth-core`          | Configures [`@nestjs/authentication`](https://docs.nestjs.com/security/authentication) and connects the other modules |
+| `methods/auth-password`   | Verifies an email and a password                                                                                      |
+| `transports/auth-session` | `cookieSessionTransport`, type `session`: a cookie, the `sessions` table                                              |
+| `transports/auth-jwt`     | `jwtTransport`, type `token`: an access token and a refresh token, the `refresh_tokens` table                         |
+
+A method proves who the user is. A transport remembers the sign-in. `auth-core` knows neither: methods and transports import it, and it does not import them.
+
+`auth/index.ts` exports only what other features need: `AuthModule`, `@CurrentFullUser()`, `@CurrentTokenUser()` and the types `TokenUser` and `LoginTransports`. The rest of `auth-core`, such as `AuthCoreService` and `SESSION_TRANSPORT`, is for methods and transports. They are not exported from `auth/index.ts` either: otherwise a feature that needs one decorator would load all of them.
+
+`AuthModule` re-exports `AuthCoreModule`, so that other features do not depend on how this folder is organized inside.
 
 ## Usage
 
@@ -27,19 +38,28 @@ export class CatsController {
   findMany() {}
 
   @Post()
-  create(@CurrentUser() user: UserWithRoles) {}
+  create(@CurrentFullUser() user: UserWithRoles) {}
+
+  @Get('feed')
+  feed(@CurrentTokenUser() user: TokenUser) {}
 }
 ```
 
-The guard accepts both a session cookie and an access token.
+The decorator on the parameter also decides how the guard authenticates the method:
 
-| Who may call the route            | What to write                                                                                               |
-| --------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Everyone                          | No guard, or `@Public()` on a method of a guarded controller                                                |
-| Any signed-in user                | `@UseGuards(AuthenticationGuard)`                                                                           |
-| Signed-in users with a permission | `@UseGuards(AuthenticationGuard, AuthorizationGuard)` and `@Can()`, see `src/shared/permissions/CONTEXT.md` |
+| Parameter             | Value           | Access token               | Session cookie                        |
+| --------------------- | --------------- | -------------------------- | ------------------------------------- |
+| `@CurrentFullUser()`  | `UserWithRoles` | Loads the user             | Loads the session and the user        |
+| `@CurrentTokenUser()` | `{ id, roles }` | No queries to the database | No queries, except once in 15 minutes |
+| Neither               | -               | Loads the user             | Loads the session and the user        |
+
+For browsers, the first request to a method with `@CurrentTokenUser()` loads the session and the user, and sets a second cookie: a JWT with the user's id and roles, valid for 15 minutes. The next requests read it instead of the database. It works only together with the session cookie it was issued for.
 
 ## Rules
 
-- Import `AuthModule`, not `AuthenticationModule` from `@nestjs/authentication`. `AuthModule` exports it already configured.
+- Import `AuthModule`, not `AuthenticationModule` from `@nestjs/authentication`. `AuthModule` exports it already configured. Methods and transports import `AuthCoreModule` instead.
+- Use `@CurrentFullUser()` and `@CurrentTokenUser()` instead of `@CurrentUser()` from `@nestjs/authentication`, and only one of them in a method. Using both stops the application from starting.
+- Do not use `@CurrentTokenUser()` where a deleted user or a revoked role must lose access at once, such as admin routes.
+- Sign users in with a `LoginTransport`, not `SignInService` or `TokenService`. The token transport also puts the roles in the access token.
+- A provider registered with `AuthenticationRegistry` must check `AcceptTokenUser`, the mark `@CurrentTokenUser()` leaves on a method: one that loads the user skips marked methods, one that reads only the token skips all others.
 - Put the guard on the controller, not on its methods. A new method is then closed until it gets `@Public()`.

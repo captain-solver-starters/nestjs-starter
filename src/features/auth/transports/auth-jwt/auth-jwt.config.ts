@@ -1,0 +1,14 @@
+import { z } from 'zod';
+import { registerAs } from '@/shared/config';
+
+const authJwtEnvSchema = z.object({
+  JWT_SECRET: z.string().min(32),
+});
+
+export const authJwtConfig = registerAs('authJwt', () => {
+  const env = authJwtEnvSchema.parse(process.env);
+  return {
+    accessToken: { key: env.JWT_SECRET, type: 'at+jwt', ttl: '15m' },
+    refreshToken: { ttl: '30d', absoluteTtl: '90d' },
+  } as const;
+});
