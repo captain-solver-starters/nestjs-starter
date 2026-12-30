@@ -12,7 +12,7 @@ You only need to run the project when you work on the reusable modules: to check
 npm install
 cp -n .env.example .env
 docker compose -f docker-compose.postgres.yml up -d
-npm run migration:run
+npm run db:migrate
 
 npm run start:api     # start api once
 npm run start:bg      # start bg once
