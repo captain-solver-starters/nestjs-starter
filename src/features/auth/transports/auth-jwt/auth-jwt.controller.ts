@@ -1,4 +1,12 @@
-import { Body, Controller, HttpCode, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  HttpCode,
+  Post,
+  StandardSchemaValidationPipe,
+  UseGuards,
+  UsePipes,
+} from '@nestjs/common';
 import {
   AuthenticationGuard,
   Public,
@@ -14,6 +22,7 @@ import {
 
 @Controller('auth/token')
 @UseGuards(ThrottlerGuard, AuthenticationGuard)
+@UsePipes(StandardSchemaValidationPipe)
 export class AuthJwtController {
   constructor(
     private readonly tokenService: TokenService,

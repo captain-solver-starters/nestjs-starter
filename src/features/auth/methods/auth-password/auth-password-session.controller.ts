@@ -4,7 +4,9 @@ import {
   HttpCode,
   Inject,
   Post,
+  StandardSchemaValidationPipe,
   UseGuards,
+  UsePipes,
 } from '@nestjs/common';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import {
@@ -23,6 +25,7 @@ import { signInSchema, type SignInDto } from './dto/sign-in.dto.js';
 
 @Controller('auth')
 @UseGuards(ThrottlerGuard)
+@UsePipes(StandardSchemaValidationPipe)
 export class AuthPasswordSessionController {
   constructor(
     private readonly authPasswordService: AuthPasswordService,

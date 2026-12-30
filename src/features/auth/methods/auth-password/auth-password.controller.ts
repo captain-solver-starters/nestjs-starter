@@ -1,4 +1,11 @@
-import { Body, Controller, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Post,
+  StandardSchemaValidationPipe,
+  UseGuards,
+  UsePipes,
+} from '@nestjs/common';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import type { User } from '@/features/users';
 import { UseThrottle } from '@/shared/throttler';
@@ -8,6 +15,7 @@ import { signUpSchema, type SignUpDto } from './dto/sign-up.dto.js';
 
 @Controller('auth')
 @UseGuards(ThrottlerGuard)
+@UsePipes(StandardSchemaValidationPipe)
 export class AuthPasswordController {
   constructor(private readonly authPasswordService: AuthPasswordService) {}
 

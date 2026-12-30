@@ -1,9 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import {
-  type INestApplication,
-  StandardSchemaValidationPipe,
-  type ModuleMetadata,
-} from '@nestjs/common';
+import type { INestApplication, ModuleMetadata } from '@nestjs/common';
 import { getDrizzleToken } from '@nestjs/drizzle';
 import { Test } from '@nestjs/testing';
 import { eq } from 'drizzle-orm';
@@ -24,7 +20,6 @@ describe('Login types (e2e)', () => {
   const start = async (...imports: NonNullable<ModuleMetadata['imports']>) => {
     const moduleFixture = await Test.createTestingModule({ imports }).compile();
     app = moduleFixture.createNestApplication<INestApplication<App>>();
-    app.useGlobalPipes(new StandardSchemaValidationPipe());
     await app.init();
     return app.getHttpServer();
   };

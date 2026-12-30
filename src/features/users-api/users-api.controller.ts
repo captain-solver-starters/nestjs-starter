@@ -10,7 +10,9 @@ import {
   Patch,
   Put,
   Query,
+  StandardSchemaValidationPipe,
   UseGuards,
+  UsePipes,
 } from '@nestjs/common';
 import { AuthenticationGuard } from '@nestjs/authentication';
 import { AuthorizationGuard, Can } from '@nestjs/authorization';
@@ -29,6 +31,7 @@ import { UsersPolicy } from './users.policy.js';
 @Controller('users')
 @UseGuards(AuthenticationGuard, AuthorizationGuard)
 @Can(UsersPolicy, 'manage')
+@UsePipes(StandardSchemaValidationPipe)
 export class UsersApiController {
   constructor(
     private readonly usersService: UsersService,
