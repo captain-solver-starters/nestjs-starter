@@ -18,20 +18,12 @@ describe('Users API (e2e)', () => {
   let adminToken: string;
 
   const createUser = async (firstName: string) => {
-    const { id } = await app
-      .get(UsersService, { strict: false })
-      .create({ firstName, lastName });
-    const { accessToken } = await app
-      .get(TokenService, { strict: false })
-      .issue(id);
+    const { id } = await app.get(UsersService, { strict: false }).create({ firstName, lastName });
+    const { accessToken } = await app.get(TokenService, { strict: false }).issue(id);
     return { id, token: accessToken };
   };
 
-  const send = (
-    method: 'get' | 'patch' | 'put' | 'delete',
-    path: string,
-    token = adminToken,
-  ) =>
+  const send = (method: 'get' | 'patch' | 'put' | 'delete', path: string, token = adminToken) =>
     request(app.getHttpServer())[method](path).auth(token, { type: 'bearer' });
 
   beforeAll(async () => {
@@ -73,12 +65,8 @@ describe('Users API (e2e)', () => {
     const { body } = await send('get', '/users?limit=100').expect(200);
     const { body: page } = await send('get', '/users?limit=1').expect(200);
 
-    expect(body.items).toContainEqual(
-      expect.objectContaining({ id, firstName: 'Listed', roles: [] }),
-    );
-    expect(body.items).toContainEqual(
-      expect.objectContaining({ id: adminId, roles: ['admin'] }),
-    );
+    expect(body.items).toContainEqual(expect.objectContaining({ id, firstName: 'Listed', roles: [] }));
+    expect(body.items).toContainEqual(expect.objectContaining({ id: adminId, roles: ['admin'] }));
     expect(page.items).toHaveLength(1);
     expect(page.total).toBeGreaterThanOrEqual(2);
     await send('get', '/users?limit=101').expect(400);

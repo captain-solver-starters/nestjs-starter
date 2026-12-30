@@ -13,19 +13,9 @@ import { RefreshTokenStore } from './stores/refresh-token.store.js';
 
 @AuthOptions(() => authJwtConfig())
 @Module({
-  imports: [
-    AuthCoreModule,
-    DrizzlePostgresModule.forFeature(finalRelations),
-    ThrottlerModule,
-    UsersModule,
-  ],
+  imports: [AuthCoreModule, DrizzlePostgresModule.forFeature(finalRelations), ThrottlerModule, UsersModule],
   controllers: [AuthJwtController],
-  providers: [
-    AuthJwtService,
-    JwtBearerFullProvider,
-    JwtBearerTokenProvider,
-    RefreshTokenStore,
-  ],
+  providers: [AuthJwtService, JwtBearerFullProvider, JwtBearerTokenProvider, RefreshTokenStore],
   exports: [AuthJwtService],
 })
 export class AuthJwtModule {}

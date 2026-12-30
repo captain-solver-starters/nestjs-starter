@@ -1,9 +1,4 @@
-import {
-  Inject,
-  Logger,
-  Module,
-  type OnApplicationShutdown,
-} from '@nestjs/common';
+import { Inject, Logger, Module, type OnApplicationShutdown } from '@nestjs/common';
 import { Redis } from 'ioredis';
 import { ConfigModule, type ConfigType } from '@/shared/config';
 import { redisConfig } from './redis.config.js';

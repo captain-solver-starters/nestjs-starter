@@ -29,17 +29,13 @@ describe('Auth password (e2e)', () => {
   };
 
   const signIn = async (email: string) => {
-    const response = await post('/auth/sign-in')
-      .send({ email, password })
-      .expect(200);
+    const response = await post('/auth/sign-in').send({ email, password }).expect(200);
     expect(response.body).toMatchObject(fullName);
     return response.get('Set-Cookie')![0].split(';')[0];
   };
 
   const issueTokens = async (email: string) => {
-    const response = await post('/auth/token')
-      .send({ email, password })
-      .expect(200);
+    const response = await post('/auth/token').send({ email, password }).expect(200);
     expect(response.get('Set-Cookie')).toBeUndefined();
     return response.body as { accessToken: string; refreshToken: string };
   };
@@ -63,9 +59,7 @@ describe('Auth password (e2e)', () => {
   });
 
   afterAll(async () => {
-    await db
-      ?.delete(users)
-      .where(inArray(users.id, userIdsByEmail(`%@${emailDomain}`)));
+    await db?.delete(users).where(inArray(users.id, userIdsByEmail(`%@${emailDomain}`)));
     await app?.close();
   });
 
@@ -91,24 +85,14 @@ describe('Auth password (e2e)', () => {
   it('creates one account when sign-ups race', async () => {
     const email = `race@${emailDomain}`;
     const raceName = { firstName: 'Race', lastName: emailDomain };
-    const responses = await Promise.all(
-      [1, 2].map(() =>
-        post('/auth/sign-up').send({ email, password, ...raceName }),
-      ),
-    );
+    const responses = await Promise.all([1, 2].map(() => post('/auth/sign-up').send({ email, password, ...raceName })));
 
-    expect(
-      responses.map(({ status }) => status).toSorted((a, b) => a - b),
-    ).toEqual([201, 409]);
-    await expect(
-      db.select().from(users).where(eq(users.lastName, emailDomain)),
-    ).resolves.toHaveLength(1);
+    expect(responses.map(({ status }) => status).toSorted((a, b) => a - b)).toEqual([201, 409]);
+    await expect(db.select().from(users).where(eq(users.lastName, emailDomain))).resolves.toHaveLength(1);
   });
 
   it('rejects invalid input', async () => {
-    await post('/auth/sign-up')
-      .send({ email: 'invalid', password: '1234' })
-      .expect(400);
+    await post('/auth/sign-up').send({ email: 'invalid', password: '1234' }).expect(400);
   });
 
   it('signs a browser in and out with a cookie', async () => {
@@ -133,17 +117,11 @@ describe('Auth password (e2e)', () => {
     const first = await issueTokens(await signUp('mobile'));
     await me().auth(first.accessToken, { type: 'bearer' }).expect(200);
 
-    const { body: second } = await post('/auth/token/refresh')
-      .send({ refreshToken: first.refreshToken })
-      .expect(200);
+    const { body: second } = await post('/auth/token/refresh').send({ refreshToken: first.refreshToken }).expect(200);
     await me().auth(second.accessToken, { type: 'bearer' }).expect(200);
 
-    await post('/auth/token/refresh')
-      .send({ refreshToken: first.refreshToken })
-      .expect(401);
-    await post('/auth/token/refresh')
-      .send({ refreshToken: second.refreshToken })
-      .expect(401);
+    await post('/auth/token/refresh').send({ refreshToken: first.refreshToken }).expect(401);
+    await post('/auth/token/refresh').send({ refreshToken: second.refreshToken }).expect(401);
   });
 
   it('revokes a refresh token', async () => {

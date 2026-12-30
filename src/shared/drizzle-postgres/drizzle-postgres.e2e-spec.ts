@@ -41,9 +41,7 @@ describe('DrizzlePostgresModule (e2e)', () => {
   });
 
   it('connects to postgres', async () => {
-    const { rows } = await moduleFixture
-      .get(CatsModule)
-      .db.execute<{ value: number }>(sql`SELECT 1 AS value`);
+    const { rows } = await moduleFixture.get(CatsModule).db.execute<{ value: number }>(sql`SELECT 1 AS value`);
 
     expect(rows).toEqual([{ value: 1 }]);
   });
@@ -51,10 +49,7 @@ describe('DrizzlePostgresModule (e2e)', () => {
   it('gives each feature its own relations over one shared pool', () => {
     const catsDb = moduleFixture.get(CatsModule).db;
     const dogsDb = moduleFixture.get(DogsModule).db;
-    const connection = moduleFixture.get<TestDatabase>(
-      getDrizzleToken('postgres'),
-      { strict: false },
-    );
+    const connection = moduleFixture.get<TestDatabase>(getDrizzleToken('postgres'), { strict: false });
 
     expect(Object.keys(catsDb.query)).toEqual(['cats']);
     expect(Object.keys(dogsDb.query)).toEqual(['dogs']);

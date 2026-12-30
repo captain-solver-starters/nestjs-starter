@@ -22,12 +22,7 @@ import { SessionStore } from './stores/session.store.js';
     UsersModule,
   ],
   controllers: [AuthSessionController],
-  providers: [
-    AuthSessionService,
-    SessionCookieFullProvider,
-    SessionCookieTokenProvider,
-    SessionStore,
-  ],
+  providers: [AuthSessionService, SessionCookieFullProvider, SessionCookieTokenProvider, SessionStore],
   exports: [AuthSessionService],
 })
 export class AuthSessionModule {}

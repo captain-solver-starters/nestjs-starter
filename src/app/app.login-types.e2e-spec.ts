@@ -26,10 +26,7 @@ describe('Login types (e2e)', () => {
 
   const signUp = async (server: App) => {
     const email = `${randomUUID()}@login-types.example.com`;
-    await request(server)
-      .post('/auth/sign-up')
-      .send({ email, password, firstName: 'Test', lastName })
-      .expect(201);
+    await request(server).post('/auth/sign-up').send({ email, password, firstName: 'Test', lastName }).expect(201);
     return email;
   };
 
@@ -45,56 +42,31 @@ describe('Login types (e2e)', () => {
 
   it('works with sessions only in production', async () => {
     vi.stubEnv('NODE_ENV', 'production');
-    const server = await start(
-      AuthPasswordModule.register({ session: cookieSessionTransport }),
-    );
+    const server = await start(AuthPasswordModule.register({ session: cookieSessionTransport }));
     const email = await signUp(server);
 
-    await request(server)
-      .post('/auth/token')
-      .send({ email, password: 'wrong' })
-      .expect(404);
-    const response = await request(server)
-      .post('/auth/sign-in')
-      .send({ email, password })
-      .expect(200);
+    await request(server).post('/auth/token').send({ email, password: 'wrong' }).expect(404);
+    const response = await request(server).post('/auth/sign-in').send({ email, password }).expect(200);
     const cookie = response.get('Set-Cookie')![0].split(';')[0];
     await request(server).get('/auth/me').set('Cookie', cookie).expect(200);
-    await request(server)
-      .post('/auth/sign-out-everywhere')
-      .set('Cookie', cookie)
-      .expect(204);
+    await request(server).post('/auth/sign-out-everywhere').set('Cookie', cookie).expect(204);
     await request(server).get('/auth/me').set('Cookie', cookie).expect(401);
     await request(server).post('/auth/token/refresh').expect(404);
   });
 
   it('works with tokens only in production', async () => {
     vi.stubEnv('NODE_ENV', 'production');
-    const server = await start(
-      AuthPasswordModule.register({ token: jwtTransport }),
-    );
+    const server = await start(AuthPasswordModule.register({ token: jwtTransport }));
     const email = await signUp(server);
 
-    await request(server)
-      .post('/auth/sign-in')
-      .send({ email, password: 'wrong' })
-      .expect(404);
-    const { body } = await request(server)
-      .post('/auth/token')
-      .send({ email, password })
-      .expect(200);
+    await request(server).post('/auth/sign-in').send({ email, password: 'wrong' }).expect(404);
+    const { body } = await request(server).post('/auth/token').send({ email, password }).expect(200);
     const { accessToken, refreshToken } = body as {
       accessToken: string;
       refreshToken: string;
     };
-    await request(server)
-      .post('/auth/sign-out-everywhere')
-      .auth(accessToken, { type: 'bearer' })
-      .expect(204);
-    await request(server)
-      .post('/auth/token/refresh')
-      .send({ refreshToken })
-      .expect(401);
+    await request(server).post('/auth/sign-out-everywhere').auth(accessToken, { type: 'bearer' }).expect(204);
+    await request(server).post('/auth/token/refresh').send({ refreshToken }).expect(401);
     await request(server).post('/auth/sign-out').expect(404);
   });
 
@@ -103,8 +75,6 @@ describe('Login types (e2e)', () => {
       imports: [AuthModule],
     }).compile();
 
-    await expect(moduleFixture.init()).rejects.toThrow(
-      'No login transport is registered',
-    );
+    await expect(moduleFixture.init()).rejects.toThrow('No login transport is registered');
   });
 });

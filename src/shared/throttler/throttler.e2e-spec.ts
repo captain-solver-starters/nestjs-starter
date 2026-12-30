@@ -1,20 +1,9 @@
-import {
-  Controller,
-  Get,
-  HttpCode,
-  Module,
-  Post,
-  UseGuards,
-  type INestApplication,
-} from '@nestjs/common';
+import { Controller, Get, HttpCode, Module, Post, UseGuards, type INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
-import {
-  defaultThrottler,
-  type ThrottlerDefinition,
-} from './throttler.config.js';
+import { defaultThrottler, type ThrottlerDefinition } from './throttler.config.js';
 import { UseThrottle } from './throttler.decorator.js';
 import { ThrottlerModule } from './throttler.module.js';
 
@@ -97,10 +86,7 @@ class SecondController {
   @Get('from-env')
   useFromEnv() {}
 
-  @UseThrottle([
-    { getLimits: () => ({ limit: 100, ttlSeconds: 60 }) },
-    defaultThrottler,
-  ])
+  @UseThrottle([{ getLimits: () => ({ limit: 100, ttlSeconds: 60 }) }, defaultThrottler])
   @Get('combined')
   useCombined() {}
 }
@@ -174,9 +160,7 @@ describe('ThrottlerModule (e2e)', () => {
   it('stops the startup when a limit is invalid', async () => {
     vi.stubEnv('TEST_LIMIT', undefined);
 
-    await expect(
-      Test.createTestingModule({ imports: [SecondModule] }).compile(),
-    ).rejects.toThrow('limit');
+    await expect(Test.createTestingModule({ imports: [SecondModule] }).compile()).rejects.toThrow('limit');
   });
 
   it('counts every route separately without a key', async () => {
@@ -202,12 +186,7 @@ describe('ThrottlerModule (e2e)', () => {
     await app.close();
     await start('loopback');
     const postFrom = async (ip: string) =>
-      (
-        await request(app.getHttpServer())
-          .post('/first/tracked')
-          .set('X-Forwarded-For', ip)
-          .send({ id: 'a' })
-      ).status;
+      (await request(app.getHttpServer()).post('/first/tracked').set('X-Forwarded-For', ip).send({ id: 'a' })).status;
 
     await expect(postFrom('2001:db8:0:1::1')).resolves.toBe(200);
     await expect(postFrom('2001:db8:0:1::2')).resolves.toBe(429);
@@ -218,9 +197,7 @@ describe('ThrottlerModule (e2e)', () => {
     await app.close();
     await start();
 
-    await expect(send('/first/default', 4)).resolves.toEqual([
-      200, 200, 200, 200,
-    ]);
+    await expect(send('/first/default', 4)).resolves.toEqual([200, 200, 200, 200]);
     await expect(send('/first/strict', 2)).resolves.toEqual([200, 200]);
     await expect(send('/twin-a/shared', 2)).resolves.toEqual([200, 200]);
   });
@@ -229,12 +206,8 @@ describe('ThrottlerModule (e2e)', () => {
     await app.close();
     await start();
     const post = async (id: string) =>
-      (
-        await request(app.getHttpServer())
-          .post('/first/tracked')
-          .set('X-Forwarded-For', '203.0.113.7')
-          .send({ id })
-      ).status;
+      (await request(app.getHttpServer()).post('/first/tracked').set('X-Forwarded-For', '203.0.113.7').send({ id }))
+        .status;
 
     await expect(post('a')).resolves.toBe(200);
     await expect(post('a')).resolves.toBe(429);
@@ -242,9 +215,7 @@ describe('ThrottlerModule (e2e)', () => {
   });
 
   it('skips a tracked limit without the field', async () => {
-    const post = async () =>
-      (await request(app.getHttpServer()).post('/first/tracked').send({}))
-        .status;
+    const post = async () => (await request(app.getHttpServer()).post('/first/tracked').send({})).status;
 
     await expect(post()).resolves.toBe(200);
     await expect(post()).resolves.toBe(200);

@@ -1,11 +1,4 @@
-import {
-  Body,
-  Controller,
-  Get,
-  type INestApplication,
-  Post,
-  UseGuards,
-} from '@nestjs/common';
+import { Body, Controller, Get, type INestApplication, Post, UseGuards } from '@nestjs/common';
 import {
   AuthenticationGuard,
   AuthenticationModule,
@@ -17,12 +10,7 @@ import {
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
-import {
-  AuthCoreService,
-  CurrentFullUser,
-  CurrentTokenUser,
-  type TokenUser,
-} from '@/features/auth/core/auth-core';
+import { AuthCoreService, CurrentFullUser, CurrentTokenUser, type TokenUser } from '@/features/auth/core/auth-core';
 import { UsersService, type UserWithRoles } from '@/features/users';
 import { authSessionConfig } from './auth-session.config.js';
 import { AuthSessionService } from './auth-session.service.js';
@@ -76,9 +64,7 @@ describe('Auth session', () => {
   let app: INestApplication<App>;
 
   const signIn = async (userId = id) => {
-    const response = await request(app.getHttpServer())
-      .post('/sign-in')
-      .send({ userId });
+    const response = await request(app.getHttpServer()).post('/sign-in').send({ userId });
     return response.get('Set-Cookie')![0].split(';')[0];
   };
 
@@ -129,20 +115,11 @@ describe('Auth session', () => {
     const setCookie = first.get('Set-Cookie')![0];
     expect(first.body).toEqual({ id, roles: ['admin'] });
     expect(findById).toHaveBeenCalledOnce();
-    expect(setCookie).toMatch(
-      /^__Host-session-token=[\w.-]+; Max-Age=900; Path=\/; HttpOnly; Secure; SameSite=Lax$/,
-    );
+    expect(setCookie).toMatch(/^__Host-session-token=[\w.-]+; Max-Age=900; Path=\/; HttpOnly; Secure; SameSite=Lax$/);
 
     findById.mockClear();
-    const getSession = vi.spyOn(
-      app.get(AuthenticationStorage).sessions,
-      'getSession',
-    );
-    const second = await getWithCookies(
-      '/token',
-      session,
-      setCookie.split(';')[0],
-    ).expect(200);
+    const getSession = vi.spyOn(app.get(AuthenticationStorage).sessions, 'getSession');
+    const second = await getWithCookies('/token', session, setCookie.split(';')[0]).expect(200);
     expect(second.body).toEqual({ id, roles: ['admin'] });
     expect(second.get('Set-Cookie')).toBeUndefined();
     expect(findById).not.toHaveBeenCalled();
@@ -177,35 +154,23 @@ describe('Auth session', () => {
     const otherSession = await signIn(otherId);
 
     await getWithCookies('/token', token).expect(401);
-    const { body } = await getWithCookies('/token', otherSession, token).expect(
-      200,
-    );
+    const { body } = await getWithCookies('/token', otherSession, token).expect(200);
     expect(body).toEqual({ id: otherId, roles: [] });
   });
 
   it('does not accept an access token as a session token', async () => {
     const session = await signIn();
     const { key } = authSessionConfig().token;
-    const accessToken = new JwtSigner({ key, type: 'at+jwt' }).sign(
-      { sub: id, roles: ['admin'] },
-      { ttl: 60_000 },
-    );
+    const accessToken = new JwtSigner({ key, type: 'at+jwt' }).sign({ sub: id, roles: ['admin'] }, { ttl: 60_000 });
     findById.mockClear();
 
-    await getWithCookies(
-      '/token',
-      session,
-      `__Host-session-token=${accessToken}`,
-    ).expect(200);
+    await getWithCookies('/token', session, `__Host-session-token=${accessToken}`).expect(200);
     expect(findById).toHaveBeenCalledOnce();
   });
 
   it('looks for an unknown session once', async () => {
     const unknown = `__Host-sid=${'a'.repeat(43)}`;
-    const getSession = vi.spyOn(
-      app.get(AuthenticationStorage).sessions,
-      'getSession',
-    );
+    const getSession = vi.spyOn(app.get(AuthenticationStorage).sessions, 'getSession');
 
     await getWithCookies('/token', unknown).expect(401);
     expect(getSession).toHaveBeenCalledOnce();
@@ -233,18 +198,13 @@ describe('Auth session', () => {
     const session = await signIn();
     const token = await readSessionToken(session);
 
-    const response = await request(app.getHttpServer())
-      .post('/sign-out')
-      .set('Cookie', `${session}; ${token}`);
+    const response = await request(app.getHttpServer()).post('/sign-out').set('Cookie', `${session}; ${token}`);
 
     expect(response.get('Set-Cookie')![0]).toMatch(/^__Host-sid=; Max-Age=0/);
     await getWithCookies('/token', token).expect(401);
   });
 
-  it.each(['/token', '/full', '/none'])(
-    'requires credentials for %s',
-    async (path) => {
-      await request(app.getHttpServer()).get(path).expect(401);
-    },
-  );
+  it.each(['/token', '/full', '/none'])('requires credentials for %s', async (path) => {
+    await request(app.getHttpServer()).get(path).expect(401);
+  });
 });

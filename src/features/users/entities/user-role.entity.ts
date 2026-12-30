@@ -17,10 +17,7 @@ export const userRoles = snakeCase.table(
 
 export type UserWithRoles = User & { roles: RoleName[] };
 
-export const toUserWithRoles = ({
-  roles,
-  ...user
-}: User & { roles: { name: RoleName }[] }): UserWithRoles => ({
+export const toUserWithRoles = ({ roles, ...user }: User & { roles: { name: RoleName }[] }): UserWithRoles => ({
   ...user,
   roles: roles.map(({ name }) => name),
 });

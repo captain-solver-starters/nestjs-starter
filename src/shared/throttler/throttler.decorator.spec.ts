@@ -9,9 +9,7 @@ describe('UseThrottle', () => {
       handle(this: void) {}
     }
 
-    expect(
-      new Reflector().get(UseThrottle, TestController.prototype.handle),
-    ).toEqual([defaultThrottler]);
+    expect(new Reflector().get(UseThrottle, TestController.prototype.handle)).toEqual([defaultThrottler]);
   });
 
   it.each([

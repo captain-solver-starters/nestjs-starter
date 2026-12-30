@@ -6,11 +6,7 @@ import {
   type JwtClaims,
 } from '@nestjs/authentication';
 import { Reflector } from '@nestjs/core';
-import {
-  AcceptTokenUser,
-  tokenUserSchema,
-  type TokenUser,
-} from '@/features/auth/core/auth-core';
+import { AcceptTokenUser, tokenUserSchema, type TokenUser } from '@/features/auth/core/auth-core';
 
 @Injectable()
 export class JwtBearerTokenProvider extends JwtBearerProvider<TokenUser> {
@@ -22,12 +18,8 @@ export class JwtBearerTokenProvider extends JwtBearerProvider<TokenUser> {
     registry.registerProvider(this, { order: 3 });
   }
 
-  override async authenticate(
-    context: ExecutionContext,
-  ): Promise<AuthenticationResult<TokenUser, JwtClaims> | null> {
-    return this.reflector.get(AcceptTokenUser, context.getHandler())
-      ? super.authenticate(context)
-      : null;
+  override async authenticate(context: ExecutionContext): Promise<AuthenticationResult<TokenUser, JwtClaims> | null> {
+    return this.reflector.get(AcceptTokenUser, context.getHandler()) ? super.authenticate(context) : null;
   }
 
   protected validate({ sub, roles }: JwtClaims): TokenUser | undefined {

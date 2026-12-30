@@ -15,12 +15,7 @@ import { AuthPasswordService } from './auth-password.service.js';
 import { authPasswordRelations } from './auth-password.relations.js';
 
 @Module({
-  imports: [
-    AuthCoreModule,
-    UsersModule,
-    DrizzlePostgresModule.forFeature(authPasswordRelations),
-    ThrottlerModule,
-  ],
+  imports: [AuthCoreModule, UsersModule, DrizzlePostgresModule.forFeature(authPasswordRelations), ThrottlerModule],
   controllers: [AuthPasswordController],
   providers: [AuthPasswordService],
 })
@@ -28,21 +23,14 @@ export class AuthPasswordModule {
   static register({ session, token }: LoginTransports): DynamicModule {
     return {
       module: AuthPasswordModule,
-      imports: [
-        ...(session ? [session.module] : []),
-        ...(token ? [token.module] : []),
-      ],
+      imports: [...(session ? [session.module] : []), ...(token ? [token.module] : [])],
       controllers: [
         ...(session ? [AuthPasswordSessionController] : []),
         ...(token ? [AuthPasswordTokenController] : []),
       ],
       providers: [
-        ...(session
-          ? [{ provide: SESSION_TRANSPORT, useExisting: session.service }]
-          : []),
-        ...(token
-          ? [{ provide: TOKEN_TRANSPORT, useExisting: token.service }]
-          : []),
+        ...(session ? [{ provide: SESSION_TRANSPORT, useExisting: session.service }] : []),
+        ...(token ? [{ provide: TOKEN_TRANSPORT, useExisting: token.service }] : []),
       ],
     };
   }

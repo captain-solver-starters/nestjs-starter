@@ -1,11 +1,4 @@
-import {
-  index,
-  jsonb,
-  snakeCase,
-  text,
-  timestamp,
-  uuid,
-} from 'drizzle-orm/pg-core';
+import { index, jsonb, snakeCase, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { users } from '../../../../users/entities/user.entity.js';
 
 export const sessions = snakeCase.table(

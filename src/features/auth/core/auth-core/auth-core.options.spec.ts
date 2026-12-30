@@ -25,9 +25,7 @@ describe('collectAuthOptions', () => {
   };
 
   it('merges the options of the imported modules', async () => {
-    await expect(
-      collect(SessionModule, PlainModule, TokenModule),
-    ).resolves.toEqual({
+    await expect(collect(SessionModule, PlainModule, TokenModule)).resolves.toEqual({
       session: { idleTtl: '3d' },
       accessToken: { key: 'key' },
       refreshToken: false,

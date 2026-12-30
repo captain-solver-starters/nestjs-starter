@@ -1,10 +1,7 @@
 import { getDrizzleToken } from '@nestjs/drizzle';
 import { Test, type TestingModule } from '@nestjs/testing';
 import { DrizzlePostgresModule } from '@/shared/drizzle-postgres';
-import {
-  authPasswordRelations,
-  type AuthPasswordDatabase,
-} from './auth-password.relations.js';
+import { authPasswordRelations, type AuthPasswordDatabase } from './auth-password.relations.js';
 
 describe('Auth password relations (e2e)', () => {
   let moduleFixture: TestingModule;
@@ -27,8 +24,6 @@ describe('Auth password relations (e2e)', () => {
   it('loads nested data through the features it depends on', async () => {
     const nested = { user: { with: { roles: true } } } as const;
 
-    await expect(
-      db.query.emailPasswordCredentials.findMany({ limit: 1, with: nested }),
-    ).resolves.toBeInstanceOf(Array);
+    await expect(db.query.emailPasswordCredentials.findMany({ limit: 1, with: nested })).resolves.toBeInstanceOf(Array);
   });
 });

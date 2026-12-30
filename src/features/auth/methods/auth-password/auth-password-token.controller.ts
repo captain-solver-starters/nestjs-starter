@@ -10,10 +10,7 @@ import {
 } from '@nestjs/common';
 import type { TokenPair } from '@nestjs/authentication';
 import { ThrottlerGuard } from '@nestjs/throttler';
-import {
-  type LoginTransport,
-  TOKEN_TRANSPORT,
-} from '@/features/auth/core/auth-core';
+import { type LoginTransport, TOKEN_TRANSPORT } from '@/features/auth/core/auth-core';
 import { UseThrottle } from '@/shared/throttler';
 import {
   authPasswordLoginOptions,
@@ -33,15 +30,10 @@ export class AuthPasswordTokenController {
     private readonly tokenTransport: LoginTransport<'token'>,
   ) {}
 
-  @UseThrottle([
-    authPasswordThrottlerSignInByIp,
-    authPasswordThrottlerSignInByAccount,
-  ])
+  @UseThrottle([authPasswordThrottlerSignInByIp, authPasswordThrottlerSignInByAccount])
   @Post('token')
   @HttpCode(200)
-  async issueTokens(
-    @Body({ schema: signInSchema }) signInDto: SignInDto,
-  ): Promise<TokenPair> {
+  async issueTokens(@Body({ schema: signInSchema }) signInDto: SignInDto): Promise<TokenPair> {
     const user = await this.authPasswordService.verifyCredentials(signInDto);
     return this.tokenTransport.signIn(user.id, authPasswordLoginOptions);
   }

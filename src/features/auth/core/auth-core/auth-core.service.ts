@@ -15,9 +15,7 @@ export class AuthCoreService implements OnModuleInit {
 
   registerTransport(transport: LoginTransport): void {
     if (this.transports.has(transport.type)) {
-      throw new Error(
-        `The "${transport.type}" login transport is already registered.`,
-      );
+      throw new Error(`The "${transport.type}" login transport is already registered.`);
     }
     this.transports.set(transport.type, transport);
   }

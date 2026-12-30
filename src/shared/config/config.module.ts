@@ -1,8 +1,5 @@
 import { Module, type DynamicModule } from '@nestjs/common';
-import {
-  ConfigModule as NestConfigModule,
-  type ConfigFactory,
-} from '@nestjs/config';
+import { ConfigModule as NestConfigModule, type ConfigFactory } from '@nestjs/config';
 
 export { registerAs, type ConfigType } from '@nestjs/config';
 

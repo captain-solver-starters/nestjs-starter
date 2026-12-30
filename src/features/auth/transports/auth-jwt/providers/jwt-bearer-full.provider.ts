@@ -23,14 +23,10 @@ export class JwtBearerFullProvider extends JwtBearerProvider<UserWithRoles> {
   override async authenticate(
     context: ExecutionContext,
   ): Promise<AuthenticationResult<UserWithRoles, JwtClaims> | null> {
-    return this.reflector.get(AcceptTokenUser, context.getHandler())
-      ? null
-      : super.authenticate(context);
+    return this.reflector.get(AcceptTokenUser, context.getHandler()) ? null : super.authenticate(context);
   }
 
-  protected async validate({
-    sub,
-  }: JwtClaims): Promise<UserWithRoles | undefined> {
+  protected async validate({ sub }: JwtClaims): Promise<UserWithRoles | undefined> {
     return sub ? this.usersService.findById(sub) : undefined;
   }
 }

@@ -6,10 +6,7 @@ describe('Auth decorators', () => {
   it('refuses both decorators on one method', () => {
     expect(() => {
       class Invalid {
-        both(
-          @CurrentTokenUser() _tokenUser: TokenUser,
-          @CurrentFullUser() _fullUser: UserWithRoles,
-        ): void {}
+        both(@CurrentTokenUser() _tokenUser: TokenUser, @CurrentFullUser() _fullUser: UserWithRoles): void {}
       }
       return Invalid;
     }).toThrow('Invalid.both() uses both');

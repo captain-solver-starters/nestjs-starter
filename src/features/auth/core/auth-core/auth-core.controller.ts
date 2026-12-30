@@ -17,9 +17,7 @@ export class AuthCoreController {
 
   @Post('sign-out-everywhere')
   @HttpCode(204)
-  async signOutEverywhere(
-    @CurrentFullUser() user: UserWithRoles,
-  ): Promise<void> {
+  async signOutEverywhere(@CurrentFullUser() user: UserWithRoles): Promise<void> {
     await this.authCoreService.signOutEverywhere(user.id);
   }
 }

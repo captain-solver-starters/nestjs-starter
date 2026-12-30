@@ -4,11 +4,6 @@ import { jwtTransport } from '@/features/auth/transports/auth-jwt';
 import { cookieSessionTransport } from '@/features/auth/transports/auth-session';
 
 @Module({
-  imports: [
-    AuthPasswordModule.register({
-      session: cookieSessionTransport,
-      token: jwtTransport,
-    }),
-  ],
+  imports: [AuthPasswordModule.register({ session: cookieSessionTransport, token: jwtTransport })],
 })
 export class AuthSetupModule {}

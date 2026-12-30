@@ -23,20 +23,14 @@ export class SessionCookieFullProvider extends SessionCookieProvider<UserWithRol
   override async authenticate(
     context: ExecutionContext,
   ): Promise<AuthenticationResult<UserWithRoles, SessionRecord> | null> {
-    return this.reflector.get(AcceptTokenUser, context.getHandler())
-      ? null
-      : this.authenticateSession(context);
+    return this.reflector.get(AcceptTokenUser, context.getHandler()) ? null : this.authenticateSession(context);
   }
 
-  authenticateSession(
-    context: ExecutionContext,
-  ): Promise<AuthenticationResult<UserWithRoles, SessionRecord> | null> {
+  authenticateSession(context: ExecutionContext): Promise<AuthenticationResult<UserWithRoles, SessionRecord> | null> {
     return super.authenticate(context);
   }
 
-  protected validate(
-    session: SessionRecord,
-  ): Promise<UserWithRoles | undefined> {
+  protected validate(session: SessionRecord): Promise<UserWithRoles | undefined> {
     return this.usersService.findById(session.userId);
   }
 }

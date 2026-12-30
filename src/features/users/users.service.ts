@@ -1,15 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { eq } from 'drizzle-orm';
-import {
-  toUserWithRoles,
-  type UserWithRoles,
-} from './entities/user-role.entity.js';
+import { toUserWithRoles, type UserWithRoles } from './entities/user-role.entity.js';
 import { users, type NewUser, type User } from './entities/user.entity.js';
-import type {
-  UsersDatabase,
-  UsersDatabaseExecutor,
-} from './users.relations.js';
+import type { UsersDatabase, UsersDatabaseExecutor } from './users.relations.js';
 
 @Injectable()
 export class UsersService {
@@ -19,18 +13,12 @@ export class UsersService {
 
   constructor(@InjectDrizzle() private readonly db: UsersDatabase) {}
 
-  async create(
-    newUser: NewUser,
-    executor: UsersDatabaseExecutor = this.db,
-  ): Promise<User> {
+  async create(newUser: NewUser, executor: UsersDatabaseExecutor = this.db): Promise<User> {
     const [user] = await executor.insert(users).values(newUser).returning();
     return user;
   }
 
-  async findById(
-    id: string,
-    executor: UsersDatabaseExecutor = this.db,
-  ): Promise<UserWithRoles | undefined> {
+  async findById(id: string, executor: UsersDatabaseExecutor = this.db): Promise<UserWithRoles | undefined> {
     const user = await executor.query.users.findFirst({
       where: { id },
       with: this.withRoles,
@@ -62,14 +50,8 @@ export class UsersService {
     return this.findById(id, executor);
   }
 
-  async delete(
-    id: string,
-    executor: UsersDatabaseExecutor = this.db,
-  ): Promise<boolean> {
-    const deleted = await executor
-      .delete(users)
-      .where(eq(users.id, id))
-      .returning({ id: users.id });
+  async delete(id: string, executor: UsersDatabaseExecutor = this.db): Promise<boolean> {
+    const deleted = await executor.delete(users).where(eq(users.id, id)).returning({ id: users.id });
     return deleted.length > 0;
   }
 }

@@ -1,8 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import {
-  AuthenticationStorage,
-  type RefreshTokenStore as RefreshTokenStoreContract,
-} from '@nestjs/authentication';
+import { AuthenticationStorage, type RefreshTokenStore as RefreshTokenStoreContract } from '@nestjs/authentication';
 import { authenticationStoreContract } from '@nestjs/authentication/testing';
 import { getDrizzleToken } from '@nestjs/drizzle';
 import { Test, type TestingModule } from '@nestjs/testing';
@@ -54,10 +51,8 @@ describe('Refresh token store (e2e)', () => {
         }),
       markRefreshTokenUsed: (id, at) => store.markRefreshTokenUsed(id, at),
       revokeRefreshTokenFamily: (id) => store.revokeRefreshTokenFamily(id),
-      isRefreshTokenFamilyRevoked: (id) =>
-        store.isRefreshTokenFamilyRevoked(id),
-      revokeUserRefreshTokens: async (userId) =>
-        store.revokeUserRefreshTokens(await toDatabaseId(userId)),
+      isRefreshTokenFamilyRevoked: (id) => store.isRefreshTokenFamilyRevoked(id),
+      revokeUserRefreshTokens: async (userId) => store.revokeUserRefreshTokens(await toDatabaseId(userId)),
     };
   };
 
@@ -76,10 +71,10 @@ describe('Refresh token store (e2e)', () => {
     await moduleFixture?.close();
   });
 
-  const cases = authenticationStoreContract(
-    () => ({ refreshTokens: createRefreshTokens() }),
-    { contracts: ['refreshTokens'], concurrent: true },
-  );
+  const cases = authenticationStoreContract(() => ({ refreshTokens: createRefreshTokens() }), {
+    contracts: ['refreshTokens'],
+    concurrent: true,
+  });
 
   for (const testCase of cases) {
     it(testCase.name, () => testCase.run());

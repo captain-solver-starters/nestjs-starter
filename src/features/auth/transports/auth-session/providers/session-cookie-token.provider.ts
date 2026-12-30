@@ -11,11 +11,7 @@ import {
 import { HttpAdapterHost, Reflector } from '@nestjs/core';
 import type { Request } from 'express';
 import type { ConfigType } from '@/shared/config';
-import {
-  AcceptTokenUser,
-  tokenUserSchema,
-  type TokenUser,
-} from '@/features/auth/core/auth-core';
+import { AcceptTokenUser, tokenUserSchema, type TokenUser } from '@/features/auth/core/auth-core';
 import { authSessionConfig } from '../auth-session.config.js';
 import { SessionCookieFullProvider } from './session-cookie-full.provider.js';
 
@@ -28,17 +24,13 @@ const readCookie = (request: Request, name: string): string | undefined =>
     .find((cookie) => cookie.startsWith(`${name}=`))
     ?.slice(name.length + 1);
 
-const hash = (value: string): string =>
-  createHash('sha256').update(value).digest('base64url');
+const hash = (value: string): string => createHash('sha256').update(value).digest('base64url');
 
 const isSameOrigin = ({ method, headers }: Request): boolean =>
   safeMethods.has(method) || headers['sec-fetch-site'] === 'same-origin';
 
 @Injectable()
-export class SessionCookieTokenProvider extends AuthenticationProvider<
-  TokenUser,
-  unknown
-> {
+export class SessionCookieTokenProvider extends AuthenticationProvider<TokenUser, unknown> {
   private readonly signer: JwtSigner;
   private readonly verifier: JwtVerifier;
 
@@ -57,9 +49,7 @@ export class SessionCookieTokenProvider extends AuthenticationProvider<
     registry.registerProvider(this, { order: 2 });
   }
 
-  async authenticate(
-    context: ExecutionContext,
-  ): Promise<AuthenticationResult<TokenUser, unknown> | null> {
+  async authenticate(context: ExecutionContext): Promise<AuthenticationResult<TokenUser, unknown> | null> {
     if (!this.reflector.get(AcceptTokenUser, context.getHandler())) {
       return null;
     }
@@ -69,9 +59,7 @@ export class SessionCookieTokenProvider extends AuthenticationProvider<
       return null;
     }
     const sessionHash = hash(sessionCookie);
-    const tokenUser = isSameOrigin(request)
-      ? await this.readToken(request, sessionHash)
-      : undefined;
+    const tokenUser = isSameOrigin(request) ? await this.readToken(request, sessionHash) : undefined;
     if (tokenUser) {
       return { user: tokenUser };
     }
@@ -87,19 +75,14 @@ export class SessionCookieTokenProvider extends AuthenticationProvider<
     return { ...result, user };
   }
 
-  private async readToken(
-    request: Request,
-    sessionHash: string,
-  ): Promise<TokenUser | undefined> {
+  private async readToken(request: Request, sessionHash: string): Promise<TokenUser | undefined> {
     const token = readCookie(request, this.config.token.cookieName);
     if (!token) {
       return undefined;
     }
     try {
       const { sub, sid, roles } = await this.verifier.verify(token);
-      return sid === sessionHash
-        ? tokenUserSchema.safeParse({ id: sub, roles }).data
-        : undefined;
+      return sid === sessionHash ? tokenUserSchema.safeParse({ id: sub, roles }).data : undefined;
     } catch (error) {
       if (error instanceof JwtError) {
         return undefined;
@@ -115,17 +98,11 @@ export class SessionCookieTokenProvider extends AuthenticationProvider<
     sessionExpiresAt: Date,
   ): void {
     const { cookieName, ttlSeconds } = this.config.token;
-    const maxAge = Math.min(
-      ttlSeconds,
-      Math.floor((sessionExpiresAt.getTime() - Date.now()) / 1000),
-    );
+    const maxAge = Math.min(ttlSeconds, Math.floor((sessionExpiresAt.getTime() - Date.now()) / 1000));
     if (maxAge <= 0) {
       return;
     }
-    const token = this.signer.sign(
-      { sub: id, sid: sessionHash, roles },
-      { ttl: maxAge * 1000 },
-    );
+    const token = this.signer.sign({ sub: id, sid: sessionHash, roles }, { ttl: maxAge * 1000 });
     this.adapterHost.httpAdapter.appendHeader(
       context.switchToHttp().getResponse(),
       'Set-Cookie',

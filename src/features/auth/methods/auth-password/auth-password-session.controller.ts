@@ -9,10 +9,7 @@ import {
   UsePipes,
 } from '@nestjs/common';
 import { ThrottlerGuard } from '@nestjs/throttler';
-import {
-  type LoginTransport,
-  SESSION_TRANSPORT,
-} from '@/features/auth/core/auth-core';
+import { type LoginTransport, SESSION_TRANSPORT } from '@/features/auth/core/auth-core';
 import type { User } from '@/features/users';
 import { UseThrottle } from '@/shared/throttler';
 import {
@@ -33,15 +30,10 @@ export class AuthPasswordSessionController {
     private readonly sessionTransport: LoginTransport<'session'>,
   ) {}
 
-  @UseThrottle([
-    authPasswordThrottlerSignInByIp,
-    authPasswordThrottlerSignInByAccount,
-  ])
+  @UseThrottle([authPasswordThrottlerSignInByIp, authPasswordThrottlerSignInByAccount])
   @Post('sign-in')
   @HttpCode(200)
-  async signIn(
-    @Body({ schema: signInSchema }) signInDto: SignInDto,
-  ): Promise<User> {
+  async signIn(@Body({ schema: signInSchema }) signInDto: SignInDto): Promise<User> {
     const user = await this.authPasswordService.verifyCredentials(signInDto);
     await this.sessionTransport.signIn(user.id, authPasswordLoginOptions);
     return user;

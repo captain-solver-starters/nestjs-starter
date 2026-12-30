@@ -1,10 +1,6 @@
 import { z } from 'zod';
 import type { LoginOptions } from '@/features/auth/core/auth-core';
-import {
-  throttlerLimitSchema,
-  throttlerTtlSecondsSchema,
-  type ThrottlerDefinition,
-} from '@/shared/throttler';
+import { throttlerLimitSchema, throttlerTtlSecondsSchema, type ThrottlerDefinition } from '@/shared/throttler';
 
 export const authPasswordLoginOptions: LoginOptions = {
   method: 'password',
@@ -17,8 +13,7 @@ const authPasswordEnvSchema = z.object({
   THROTTLER_SIGN_IN_BY_IP_LIMIT: throttlerLimitSchema.default(30),
   THROTTLER_SIGN_IN_BY_IP_TTL_SECONDS: throttlerTtlSecondsSchema.default(900),
   THROTTLER_SIGN_IN_BY_ACCOUNT_LIMIT: throttlerLimitSchema.default(5),
-  THROTTLER_SIGN_IN_BY_ACCOUNT_TTL_SECONDS:
-    throttlerTtlSecondsSchema.default(900),
+  THROTTLER_SIGN_IN_BY_ACCOUNT_TTL_SECONDS: throttlerTtlSecondsSchema.default(900),
 });
 
 const readEnv = () => authPasswordEnvSchema.parse(process.env);

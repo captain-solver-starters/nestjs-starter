@@ -1,24 +1,9 @@
-import {
-  Controller,
-  Get,
-  type INestApplication,
-  UseGuards,
-} from '@nestjs/common';
-import {
-  AuthenticationGuard,
-  AuthenticationModule,
-  JwtSigner,
-  TokenService,
-} from '@nestjs/authentication';
+import { Controller, Get, type INestApplication, UseGuards } from '@nestjs/common';
+import { AuthenticationGuard, AuthenticationModule, JwtSigner, TokenService } from '@nestjs/authentication';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
-import {
-  AuthCoreService,
-  CurrentFullUser,
-  CurrentTokenUser,
-  type TokenUser,
-} from '@/features/auth/core/auth-core';
+import { AuthCoreService, CurrentFullUser, CurrentTokenUser, type TokenUser } from '@/features/auth/core/auth-core';
 import { UsersService, type UserWithRoles } from '@/features/users';
 import { authJwtConfig } from './auth-jwt.config.js';
 import { AuthJwtService } from './auth-jwt.service.js';
@@ -53,9 +38,7 @@ describe('Auth JWT', () => {
   let authJwtService: AuthJwtService;
 
   const get = (path: string, accessToken: string) =>
-    request(app.getHttpServer())
-      .get(path)
-      .auth(accessToken, { type: 'bearer' });
+    request(app.getHttpServer()).get(path).auth(accessToken, { type: 'bearer' });
 
   const issue = async () => {
     const pair = await authJwtService.signIn(id, { method: 'password' });
@@ -138,9 +121,7 @@ describe('Auth JWT', () => {
     const { refreshToken } = await issue();
     findById.mockResolvedValue(undefined);
 
-    await expect(authJwtService.refresh(refreshToken)).rejects.toThrow(
-      'Unauthorized',
-    );
+    await expect(authJwtService.refresh(refreshToken)).rejects.toThrow('Unauthorized');
   });
 
   it('does not accept a session token as an access token', async () => {
@@ -154,11 +135,8 @@ describe('Auth JWT', () => {
     await get('/full', sessionToken).expect(401);
   });
 
-  it.each(['/token', '/full', '/none'])(
-    'requires credentials for %s',
-    async (path) => {
-      await request(app.getHttpServer()).get(path).expect(401);
-      await get(path, 'invalid').expect(401);
-    },
-  );
+  it.each(['/token', '/full', '/none'])('requires credentials for %s', async (path) => {
+    await request(app.getHttpServer()).get(path).expect(401);
+    await get(path, 'invalid').expect(401);
+  });
 });

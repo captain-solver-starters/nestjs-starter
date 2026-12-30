@@ -1,10 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { SignInService } from '@nestjs/authentication';
-import {
-  AuthCoreService,
-  type LoginOptions,
-  type LoginTransport,
-} from '@/features/auth/core/auth-core';
+import { AuthCoreService, type LoginOptions, type LoginTransport } from '@/features/auth/core/auth-core';
 
 @Injectable()
 export class AuthSessionService implements LoginTransport<'session'> {

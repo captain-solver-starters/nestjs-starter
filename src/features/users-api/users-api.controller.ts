@@ -17,12 +17,7 @@ import {
 import { AuthenticationGuard } from '@nestjs/authentication';
 import { AuthorizationGuard, Can } from '@nestjs/authorization';
 import { CurrentFullUser } from '@/features/auth';
-import {
-  type RoleName,
-  RolesService,
-  type UserWithRoles,
-  UsersService,
-} from '@/features/users';
+import { type RoleName, RolesService, type UserWithRoles, UsersService } from '@/features/users';
 import { listUsersSchema, type ListUsersDto } from './dto/list-users.dto.js';
 import { updateUserSchema, type UpdateUserDto } from './dto/update-user.dto.js';
 import { roleNameSchema, userIdSchema } from './dto/user-params.dto.js';
@@ -39,16 +34,12 @@ export class UsersApiController {
   ) {}
 
   @Get()
-  findMany(
-    @Query({ schema: listUsersSchema }) page: ListUsersDto,
-  ): Promise<{ items: UserWithRoles[]; total: number }> {
+  findMany(@Query({ schema: listUsersSchema }) page: ListUsersDto): Promise<{ items: UserWithRoles[]; total: number }> {
     return this.usersService.findMany(page);
   }
 
   @Get(':id')
-  async findOne(
-    @Param('id', { schema: userIdSchema }) id: string,
-  ): Promise<UserWithRoles> {
+  async findOne(@Param('id', { schema: userIdSchema }) id: string): Promise<UserWithRoles> {
     return this.orNotFound(await this.usersService.findById(id));
   }
 

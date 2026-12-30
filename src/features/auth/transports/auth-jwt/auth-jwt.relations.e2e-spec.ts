@@ -2,18 +2,9 @@ import { randomUUID } from 'node:crypto';
 import { getDrizzleToken } from '@nestjs/drizzle';
 import { Test, type TestingModule } from '@nestjs/testing';
 import { eq } from 'drizzle-orm';
-import {
-  users,
-  UsersModule,
-  usersRelations,
-  UsersService,
-} from '@/features/users';
+import { users, UsersModule, usersRelations, UsersService } from '@/features/users';
 import { DrizzlePostgresModule } from '@/shared/drizzle-postgres';
-import {
-  finalRelations,
-  extendedRelations,
-  type AuthJwtDatabase,
-} from './auth-jwt.relations.js';
+import { finalRelations, extendedRelations, type AuthJwtDatabase } from './auth-jwt.relations.js';
 import { refreshTokens } from './entities/refresh-token.entity.js';
 
 describe('Auth JWT relations (e2e)', () => {
@@ -72,9 +63,7 @@ describe('Auth JWT relations (e2e)', () => {
   });
 
   it('lets UsersService work in a transaction of auth-jwt', async () => {
-    const user = await db.transaction((tx) =>
-      usersService.findById(userId, tx),
-    );
+    const user = await db.transaction((tx) => usersService.findById(userId, tx));
 
     expect(user).toMatchObject({ id: userId, roles: [] });
   });

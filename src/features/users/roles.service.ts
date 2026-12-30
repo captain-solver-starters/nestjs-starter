@@ -29,13 +29,7 @@ export class RolesService {
       .where(
         and(
           eq(userRoles.userId, userId),
-          inArray(
-            userRoles.roleId,
-            this.db
-              .select({ id: roles.id })
-              .from(roles)
-              .where(eq(roles.name, name)),
-          ),
+          inArray(userRoles.roleId, this.db.select({ id: roles.id }).from(roles).where(eq(roles.name, name))),
         ),
       );
   }

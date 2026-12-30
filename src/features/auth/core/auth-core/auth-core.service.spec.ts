@@ -29,14 +29,10 @@ describe('AuthCoreService', () => {
   it('refuses two transports of one type', () => {
     service.registerTransport(createTransport('token'));
 
-    expect(() => service.registerTransport(createTransport('token'))).toThrow(
-      'already registered',
-    );
+    expect(() => service.registerTransport(createTransport('token'))).toThrow('already registered');
   });
 
   it('refuses to start without transports', () => {
-    expect(() => service.onModuleInit()).toThrow(
-      'No login transport is registered',
-    );
+    expect(() => service.onModuleInit()).toThrow('No login transport is registered');
   });
 });

@@ -42,9 +42,7 @@ describe('AuthPasswordService', () => {
     findAccounts.mockResolvedValue([]);
     passwordHasher.verify.mockResolvedValue(false);
 
-    await expect(service.verifyCredentials(credentials)).rejects.toThrow(
-      UnauthorizedException,
-    );
+    await expect(service.verifyCredentials(credentials)).rejects.toThrow(UnauthorizedException);
     expect(passwordHasher.verify).toHaveBeenCalledWith('password', undefined);
   });
 
@@ -52,9 +50,7 @@ describe('AuthPasswordService', () => {
     findAccounts.mockResolvedValue([{ user, passwordHash: 'hash' }]);
     passwordHasher.verify.mockResolvedValue(false);
 
-    await expect(service.verifyCredentials(credentials)).rejects.toThrow(
-      UnauthorizedException,
-    );
+    await expect(service.verifyCredentials(credentials)).rejects.toThrow(UnauthorizedException);
   });
 
   it('upgrades an outdated hash', async () => {

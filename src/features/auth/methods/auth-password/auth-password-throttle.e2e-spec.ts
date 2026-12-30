@@ -36,22 +36,16 @@ describe('Auth password throttling (e2e)', () => {
   });
 
   it('limits sign-ups per address', async () => {
-    await expect(send('/auth/sign-up', ['a', 'b'])).resolves.toEqual([
-      400, 429,
-    ]);
+    await expect(send('/auth/sign-up', ['a', 'b'])).resolves.toEqual([400, 429]);
   });
 
   it('limits sign-ins per address separately for every route', async () => {
-    await expect(
-      send('/auth/sign-in', ['a', 'b', 'c', 'd', 'e']),
-    ).resolves.toEqual([401, 401, 401, 401, 429]);
+    await expect(send('/auth/sign-in', ['a', 'b', 'c', 'd', 'e'])).resolves.toEqual([401, 401, 401, 401, 429]);
     await expect(send('/auth/token', ['f'])).resolves.toEqual([401]);
   });
 
   it('limits sign-ins per account across routes', async () => {
-    await expect(send('/auth/sign-in', ['a', 'A'])).resolves.toEqual([
-      401, 401,
-    ]);
+    await expect(send('/auth/sign-in', ['a', 'A'])).resolves.toEqual([401, 401]);
     await expect(send('/auth/token', ['a', 'b'])).resolves.toEqual([429, 401]);
   });
 });

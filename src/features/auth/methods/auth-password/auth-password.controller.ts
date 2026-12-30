@@ -1,11 +1,4 @@
-import {
-  Body,
-  Controller,
-  Post,
-  StandardSchemaValidationPipe,
-  UseGuards,
-  UsePipes,
-} from '@nestjs/common';
+import { Body, Controller, Post, StandardSchemaValidationPipe, UseGuards, UsePipes } from '@nestjs/common';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import type { User } from '@/features/users';
 import { UseThrottle } from '@/shared/throttler';

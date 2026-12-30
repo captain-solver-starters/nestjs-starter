@@ -1,19 +1,14 @@
 import type { AuthenticationModuleOptions } from '@nestjs/authentication';
 import { type ModulesContainer, Reflector } from '@nestjs/core';
 
-export const AuthOptions =
-  Reflector.createDecorator<() => AuthenticationModuleOptions>();
+export const AuthOptions = Reflector.createDecorator<() => AuthenticationModuleOptions>();
 
-export const collectAuthOptions = (
-  modules: ModulesContainer,
-): AuthenticationModuleOptions => {
+export const collectAuthOptions = (modules: ModulesContainer): AuthenticationModuleOptions => {
   const reflector = new Reflector();
   const owners = new Map<string, string>();
   const collected: AuthenticationModuleOptions = {};
 
-  for (const metatype of new Set(
-    [...modules.values()].map((module) => module.metatype),
-  )) {
+  for (const metatype of new Set([...modules.values()].map((module) => module.metatype))) {
     const options = reflector.get(AuthOptions, metatype)?.() ?? {};
     for (const name of Object.keys(options)) {
       const owner = owners.get(name);

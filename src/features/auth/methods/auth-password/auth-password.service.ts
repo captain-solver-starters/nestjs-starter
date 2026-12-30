@@ -1,8 +1,4 @@
-import {
-  ConflictException,
-  Injectable,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { PasswordHasher } from '@nestjs/authentication';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { and, eq } from 'drizzle-orm';
@@ -46,37 +42,21 @@ export class AuthPasswordService {
       .from(emailPasswordCredentials)
       .innerJoin(users, eq(users.id, emailPasswordCredentials.userId))
       .where(eq(emailPasswordCredentials.email, email));
-    const valid = await this.passwordHasher.verify(
-      password,
-      account?.passwordHash,
-    );
+    const valid = await this.passwordHasher.verify(password, account?.passwordHash);
 
     if (!valid || !account) {
       throw new UnauthorizedException('Invalid email or password');
     }
     if (this.passwordHasher.needsRehash(account.passwordHash)) {
-      await this.replacePasswordHash(
-        account.user.id,
-        account.passwordHash,
-        await this.passwordHasher.hash(password),
-      );
+      await this.replacePasswordHash(account.user.id, account.passwordHash, await this.passwordHasher.hash(password));
     }
     return account.user;
   }
 
-  private async replacePasswordHash(
-    userId: string,
-    currentHash: string,
-    newHash: string,
-  ): Promise<void> {
+  private async replacePasswordHash(userId: string, currentHash: string, newHash: string): Promise<void> {
     await this.db
       .update(emailPasswordCredentials)
       .set({ passwordHash: newHash })
-      .where(
-        and(
-          eq(emailPasswordCredentials.userId, userId),
-          eq(emailPasswordCredentials.passwordHash, currentHash),
-        ),
-      );
+      .where(and(eq(emailPasswordCredentials.userId, userId), eq(emailPasswordCredentials.passwordHash, currentHash)));
   }
 }

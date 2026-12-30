@@ -5,16 +5,7 @@ import {
   type RefreshTokenStore as RefreshTokenStoreContract,
 } from '@nestjs/authentication';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import {
-  and,
-  asc,
-  eq,
-  inArray,
-  isNotNull,
-  isNull,
-  lte,
-  type SQL,
-} from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, isNull, lte, type SQL } from 'drizzle-orm';
 import { refreshTokens } from '../entities/refresh-token.entity.js';
 import type { AuthJwtDatabase } from '../auth-jwt.relations.js';
 
@@ -28,10 +19,7 @@ export class RefreshTokenStore implements RefreshTokenStoreContract {
   }
 
   async getRefreshToken(id: string): Promise<RefreshTokenRecord | undefined> {
-    const [row] = await this.db
-      .select()
-      .from(refreshTokens)
-      .where(eq(refreshTokens.id, id));
+    const [row] = await this.db.select().from(refreshTokens).where(eq(refreshTokens.id, id));
     return row && this.toRecord(row);
   }
 
@@ -48,12 +36,7 @@ export class RefreshTokenStore implements RefreshTokenStoreContract {
     });
     await this.db
       .delete(refreshTokens)
-      .where(
-        inArray(
-          refreshTokens.id,
-          this.lockedIds(lte(refreshTokens.familyExpiresAt, record.createdAt)),
-        ),
-      );
+      .where(inArray(refreshTokens.id, this.lockedIds(lte(refreshTokens.familyExpiresAt, record.createdAt))));
   }
 
   async markRefreshTokenUsed(id: string, at: Date): Promise<boolean> {
@@ -73,12 +56,7 @@ export class RefreshTokenStore implements RefreshTokenStoreContract {
     const rows = await this.db
       .select({ id: refreshTokens.id })
       .from(refreshTokens)
-      .where(
-        and(
-          eq(refreshTokens.familyId, familyId),
-          isNotNull(refreshTokens.revokedAt),
-        ),
-      )
+      .where(and(eq(refreshTokens.familyId, familyId), isNotNull(refreshTokens.revokedAt)))
       .limit(1);
     return rows.length > 0;
   }
@@ -91,12 +69,7 @@ export class RefreshTokenStore implements RefreshTokenStoreContract {
     await this.db
       .update(refreshTokens)
       .set({ revokedAt: new Date() })
-      .where(
-        and(
-          inArray(refreshTokens.id, this.lockedIds(condition)),
-          isNull(refreshTokens.revokedAt),
-        ),
-      );
+      .where(and(inArray(refreshTokens.id, this.lockedIds(condition)), isNull(refreshTokens.revokedAt)));
   }
 
   private lockedIds(condition: SQL) {

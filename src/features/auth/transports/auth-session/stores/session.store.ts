@@ -19,10 +19,7 @@ export class SessionStore implements SessionStoreContract {
   }
 
   async getSession(id: string): Promise<SessionRecord | undefined> {
-    const [row] = await this.db
-      .select()
-      .from(sessions)
-      .where(eq(sessions.id, id));
+    const [row] = await this.db.select().from(sessions).where(eq(sessions.id, id));
     return row && this.toRecord(row);
   }
 
@@ -36,9 +33,7 @@ export class SessionStore implements SessionStoreContract {
       mfa: record.mfa,
       metadata: record.metadata,
     });
-    await this.db
-      .delete(sessions)
-      .where(lte(sessions.expiresAt, record.createdAt));
+    await this.db.delete(sessions).where(lte(sessions.expiresAt, record.createdAt));
   }
 
   async touchSession(id: string, lastActiveAt: Date): Promise<void> {
@@ -49,18 +44,12 @@ export class SessionStore implements SessionStoreContract {
   }
 
   async deleteSession(id: string): Promise<boolean> {
-    const deleted = await this.db
-      .delete(sessions)
-      .where(eq(sessions.id, id))
-      .returning({ id: sessions.id });
+    const deleted = await this.db.delete(sessions).where(eq(sessions.id, id)).returning({ id: sessions.id });
     return deleted.length > 0;
   }
 
   async listUserSessions(userId: string): Promise<SessionRecord[]> {
-    const rows = await this.db
-      .select()
-      .from(sessions)
-      .where(eq(sessions.userId, userId));
+    const rows = await this.db.select().from(sessions).where(eq(sessions.userId, userId));
     return rows.map((row) => this.toRecord(row));
   }
 
@@ -68,12 +57,7 @@ export class SessionStore implements SessionStoreContract {
     await this.db.delete(sessions).where(eq(sessions.userId, userId));
   }
 
-  private toRecord({
-    userId,
-    mfa,
-    metadata,
-    ...row
-  }: typeof sessions.$inferSelect): SessionRecord {
+  private toRecord({ userId, mfa, metadata, ...row }: typeof sessions.$inferSelect): SessionRecord {
     return {
       ...row,
       userId: userId,

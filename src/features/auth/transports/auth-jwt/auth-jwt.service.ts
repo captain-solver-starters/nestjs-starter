@@ -20,10 +20,7 @@ export class AuthJwtService implements LoginTransport<'token'> {
     authCoreService.registerTransport(this);
   }
 
-  async signIn(
-    userId: string,
-    { method, amr }: LoginOptions,
-  ): Promise<TokenPair> {
+  async signIn(userId: string, { method, amr }: LoginOptions): Promise<TokenPair> {
     return this.tokenService.issue(userId, {
       method,
       claims: { ...(amr && { amr }), ...(await this.getUserClaims(userId)) },
@@ -43,9 +40,7 @@ export class AuthJwtService implements LoginTransport<'token'> {
     });
   }
 
-  private async getUserClaims(
-    userId: string,
-  ): Promise<Pick<TokenUser, 'roles'>> {
+  private async getUserClaims(userId: string): Promise<Pick<TokenUser, 'roles'>> {
     const user = await this.usersService.findById(userId);
     if (!user) {
       throw new UnauthorizedException();

@@ -29,8 +29,7 @@ export class DrizzlePostgresModule {
         {
           provide: getDrizzleToken(),
           inject: [connectionToken],
-          useFactory: ({ $client }: NodePgDatabase & { $client: Pool }) =>
-            drizzle({ client: $client, relations }),
+          useFactory: ({ $client }: NodePgDatabase & { $client: Pool }) => drizzle({ client: $client, relations }),
         },
       ],
       exports: [getDrizzleToken()],

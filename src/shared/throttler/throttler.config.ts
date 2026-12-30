@@ -38,5 +38,4 @@ const trustProxyEnvSchema = z.object({
     .optional(),
 });
 
-export const readTrustProxy = (): string | number | undefined =>
-  trustProxyEnvSchema.parse(process.env).TRUST_PROXY;
+export const readTrustProxy = (): string | number | undefined => trustProxyEnvSchema.parse(process.env).TRUST_PROXY;

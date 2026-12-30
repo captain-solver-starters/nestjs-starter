@@ -1,11 +1,4 @@
-import {
-  index,
-  jsonb,
-  snakeCase,
-  text,
-  timestamp,
-  uuid,
-} from 'drizzle-orm/pg-core';
+import { index, jsonb, snakeCase, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { users } from '../../../../users/entities/user.entity.js';
 
 export const refreshTokens = snakeCase.table(
@@ -23,9 +16,5 @@ export const refreshTokens = snakeCase.table(
     revokedAt: timestamp({ withTimezone: true }),
     claims: jsonb().$type<Record<string, unknown>>(),
   },
-  (table) => [
-    index().on(table.familyId),
-    index().on(table.userId),
-    index().on(table.familyExpiresAt),
-  ],
+  (table) => [index().on(table.familyId), index().on(table.userId), index().on(table.familyExpiresAt)],
 );
