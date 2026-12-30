@@ -14,12 +14,12 @@ cp -n .env.example .env
 docker compose -f docker-compose.postgres.yml up -d
 npm run migration:run
 
-npm run start         # start once
-npm run start:dev     # start in watch mode
-npm run build         # compile to dist/
+npm run start:api     # start api once
+npm run start:bg      # start bg once
+npm run build         # bundle both apps to dist/apps/
 ```
 
-With no modules imported in `AppModule`, the app starts and listens on `PORT` (default `3000`)
+With no modules imported in `ApiModule`, `api` starts and listens on `PORT` (default `3000`).
 
 ```bash
 npm run test          # unit tests

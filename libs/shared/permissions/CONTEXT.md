@@ -1,4 +1,4 @@
-# `src/shared/permissions`
+# `libs/shared/permissions`
 
 Registers [`@nestjs/authorization`](https://docs.nestjs.com/security/authorization) once for all features that check permissions. Its guard is not global: routes outside the features that use it are not affected.
 

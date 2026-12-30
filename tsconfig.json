@@ -15,14 +15,27 @@
     "outDir": "./dist",
     "rootDir": ".",
     "paths": {
-      "@/features/*": ["./src/features/*/index.ts", "./src/features/*"],
-      "@/shared/*": ["./src/shared/*/index.ts", "./src/shared/*"],
-      "@/*": ["./src/*"]
+      "@/features/*": ["./libs/features/*/index.ts", "./libs/features/*"],
+      "@/shared/*": ["./libs/shared/*/index.ts", "./libs/shared/*"],
+      "@/api/*": ["./apps/api/src/*"],
+      "@/bg/*": ["./apps/bg/src/*"]
     },
     "incremental": true,
     "skipLibCheck": true,
     "strict": true,
     "strictPropertyInitialization": false,
     "types": ["vitest/globals", "node"]
-  }
+  },
+  "files": [],
+  "references": [
+    {
+      "path": "./apps/api/tsconfig.app.json"
+    },
+    {
+      "path": "./apps/bg/tsconfig.app.json"
+    },
+    {
+      "path": "./tsconfig.spec.json"
+    }
+  ]
 }

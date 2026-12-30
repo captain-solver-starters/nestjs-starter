@@ -6,7 +6,7 @@ import { MetadataScanner } from '@nestjs/core';
 
 const loadControllers = async (): Promise<Type[]> => {
   const modules = await Promise.all(
-    globSync('src/**/*.controller.ts').map((file) => import(resolve(file)) as Promise<Record<string, unknown>>),
+    globSync('{apps,libs}/**/*.controller.ts').map((file) => import(resolve(file)) as Promise<Record<string, unknown>>),
   );
   return modules
     .flatMap((exports) => Object.values(exports))

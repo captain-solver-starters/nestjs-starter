@@ -6,7 +6,7 @@ import { eq, inArray, like } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
-import { AppModule } from '@/app/app.module.js';
+import { ApiModule } from '@/api/api.module.js';
 import { emailPasswordCredentials } from './entities/email-password-credential.entity.js';
 import { users } from '@/features/users';
 
@@ -48,7 +48,7 @@ describe('Auth password (e2e)', () => {
 
   beforeAll(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
+      imports: [ApiModule],
     }).compile();
     app = moduleFixture.createNestApplication();
     app.enableCsrfProtection();

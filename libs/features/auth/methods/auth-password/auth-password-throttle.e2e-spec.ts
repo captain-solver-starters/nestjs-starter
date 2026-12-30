@@ -2,7 +2,7 @@ import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
-import { AppModule } from '@/app/app.module.js';
+import { ApiModule } from '@/api/api.module.js';
 
 describe('Auth password throttling (e2e)', () => {
   let app: INestApplication<App>;
@@ -24,7 +24,7 @@ describe('Auth password throttling (e2e)', () => {
     vi.stubEnv('THROTTLER_SIGN_IN_BY_IP_LIMIT', '4');
     vi.stubEnv('THROTTLER_SIGN_IN_BY_ACCOUNT_LIMIT', '2');
     const moduleFixture = await Test.createTestingModule({
-      imports: [AppModule],
+      imports: [ApiModule],
     }).compile();
     app = moduleFixture.createNestApplication();
     await app.init();

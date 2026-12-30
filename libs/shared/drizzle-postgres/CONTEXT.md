@@ -1,4 +1,4 @@
-# `src/shared/drizzle-postgres`
+# `libs/shared/drizzle-postgres`
 
 Connects the application to Postgres and gives each feature a `db` object that knows only the relations of that feature and of the features it depends on.
 

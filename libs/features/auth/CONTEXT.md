@@ -1,4 +1,4 @@
-# `src/features/auth`
+# `libs/features/auth`
 
 Signs users in and answers one question for the other features: who is making the request. The folder holds several modules, and each has its own `index.ts`.
 

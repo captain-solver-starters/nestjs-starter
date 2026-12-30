@@ -1,4 +1,4 @@
-# `src/shared/throttler`
+# `libs/shared/throttler`
 
 A thin wrapper around `@nestjs/throttler`. Features describe their limits in `@UseThrottle()`, and the module finds, validates and applies them.
 

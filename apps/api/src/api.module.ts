@@ -5,4 +5,4 @@ import { AuthSetupModule } from './auth-setup.module.js';
 @Module({
   imports: [UsersApiModule, AuthSetupModule],
 })
-export class AppModule {}
+export class ApiModule {}

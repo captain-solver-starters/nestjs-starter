@@ -1,9 +1,9 @@
 import { ConsoleLogger, Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import { AppModule } from '@/app/app.module.js';
+import { ApiModule } from './api.module.js';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule, {
+  const app = await NestFactory.create(ApiModule, {
     logger: new ConsoleLogger({
       json: process.env.NODE_ENV === 'production',
       redact: ['password', 'authorization', 'cookie', 'token'],

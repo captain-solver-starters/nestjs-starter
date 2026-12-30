@@ -20,7 +20,7 @@
   },
   "overrides": [
     {
-      "files": ["src/shared/**/*.ts"],
+      "files": ["libs/shared/**/*.ts"],
       "rules": {
         "no-restricted-imports": [
           "error",

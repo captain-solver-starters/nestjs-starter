@@ -1,4 +1,4 @@
-# `src/shared/config`
+# `libs/shared/config`
 
 A thin wrapper around `@nestjs/config`. It loads `.env` and registers the configs that other modules define.
 
