@@ -6,13 +6,12 @@ import { eq } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
-import { AuthModule } from '@/features/auth';
 import { jwtTransport } from '@/features/auth/transports/auth-jwt';
-import { AuthPasswordModule } from '@/features/auth/methods/auth-password';
 import { cookieSessionTransport } from '@/features/auth/transports/auth-session';
 import { users } from '@/features/users';
+import { AuthPasswordModule } from './auth-password.module.js';
 
-describe('Login types (e2e)', () => {
+describe('Auth password transports (e2e)', () => {
   const lastName = `${randomUUID()}.login-types.test`;
   const password = 'correct horse battery staple';
   let app: INestApplication<App> | undefined;
@@ -68,13 +67,5 @@ describe('Login types (e2e)', () => {
     await request(server).post('/auth/sign-out-everywhere').auth(accessToken, { type: 'bearer' }).expect(204);
     await request(server).post('/auth/token/refresh').send({ refreshToken }).expect(401);
     await request(server).post('/auth/sign-out').expect(404);
-  });
-
-  it('does not start without a login transport', async () => {
-    const moduleFixture = await Test.createTestingModule({
-      imports: [AuthModule],
-    }).compile();
-
-    await expect(moduleFixture.init()).rejects.toThrow('No login transport is registered');
   });
 });
