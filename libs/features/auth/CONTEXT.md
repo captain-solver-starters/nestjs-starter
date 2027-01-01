@@ -25,6 +25,8 @@ A method proves who the user is. A transport keeps the user signed in after that
 export class AuthSetupModule {}
 ```
 
+After a sign-up, `AuthPasswordModule` emits the event `auth-password.signed-up` with the user's id and email through [`shared/event-emitter`](../../shared/event-emitter/CONTEXT.md). Nothing listens to it yet: it is the place to connect a feature that sends an email to confirm the address. Identity providers do not emit it.
+
 `core/auth-oidc` holds everything that identity providers share: the routes, the accounts, the logins in progress. A method such as `auth-google` is a module with the `@OidcIdentityProvider()` decorator, and `auth-oidc` finds the imported ones by it. `AuthGoogleModule` imports `AuthOidcModule` and knows nothing about transports. Its bridges, `AuthGoogleCookieModule` for browsers and `AuthGoogleBearerModule` for mobile applications, carry the `@OidcBridge()` decorator, and only they are exported:
 
 ```typescript

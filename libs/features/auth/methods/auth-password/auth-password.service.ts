@@ -3,6 +3,7 @@ import { PasswordHasher } from '@nestjs/authentication';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { and, eq } from 'drizzle-orm';
 import { users, type User, UsersService } from '@/features/users';
+import { EventEmitterService } from '@/shared/event-emitter';
 import type { SignInDto } from './dto/sign-in.dto.js';
 import type { SignUpDto } from './dto/sign-up.dto.js';
 import { emailPasswordCredentials } from './entities/email-password-credential.entity.js';
@@ -14,23 +15,27 @@ export class AuthPasswordService {
     @InjectDrizzle() private readonly db: AuthPasswordDatabase,
     private readonly usersService: UsersService,
     private readonly passwordHasher: PasswordHasher,
+    private readonly eventEmitter: EventEmitterService,
   ) {}
 
   async signUp({ email, password, ...newUser }: SignUpDto): Promise<User> {
     const passwordHash = await this.passwordHasher.hash(password);
 
-    return this.db.transaction(async (tx) => {
-      const user = await this.usersService.create(newUser, tx);
+    const user = await this.db.transaction(async (tx) => {
+      const createdUser = await this.usersService.create(newUser, tx);
       const created = await tx
         .insert(emailPasswordCredentials)
-        .values({ userId: user.id, email, passwordHash })
+        .values({ userId: createdUser.id, email, passwordHash })
         .onConflictDoNothing({ target: emailPasswordCredentials.email })
         .returning({ userId: emailPasswordCredentials.userId });
       if (created.length === 0) {
         throw new ConflictException('Email already registered');
       }
-      return user;
+      return createdUser;
     });
+
+    this.eventEmitter.emit('auth-password.signed-up', { userId: user.id, email });
+    return user;
   }
 
   async verifyCredentials({ email, password }: SignInDto): Promise<User> {

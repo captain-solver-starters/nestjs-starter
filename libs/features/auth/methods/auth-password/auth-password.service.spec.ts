@@ -3,6 +3,7 @@ import { PasswordHasher } from '@nestjs/authentication';
 import { getDrizzleToken } from '@nestjs/drizzle';
 import { Test, TestingModule } from '@nestjs/testing';
 import { UsersService } from '@/features/users';
+import { EventEmitterService } from '@/shared/event-emitter';
 import { AuthPasswordService } from './auth-password.service.js';
 
 describe('AuthPasswordService', () => {
@@ -15,7 +16,15 @@ describe('AuthPasswordService', () => {
       from: () => ({ innerJoin: () => ({ where: findAccounts }) }),
     }),
     update: () => ({ set }),
+    transaction: vi.fn(),
   };
+  const tx = {
+    insert: () => ({
+      values: () => ({ onConflictDoNothing: () => ({ returning: async () => [{ userId: user.id }] }) }),
+    }),
+  };
+  const usersService = { create: vi.fn() };
+  const eventEmitter = { emit: vi.fn() };
   const passwordHasher = {
     hash: vi.fn(),
     verify: vi.fn(),
@@ -30,12 +39,25 @@ describe('AuthPasswordService', () => {
       providers: [
         AuthPasswordService,
         { provide: getDrizzleToken(), useValue: db },
-        { provide: UsersService, useValue: {} },
+        { provide: UsersService, useValue: usersService },
         { provide: PasswordHasher, useValue: passwordHasher },
+        { provide: EventEmitterService, useValue: eventEmitter },
       ],
     }).compile();
 
     service = module.get(AuthPasswordService);
+  });
+
+  it('does not announce a sign-up that was not committed', async () => {
+    usersService.create.mockResolvedValue(user);
+    db.transaction.mockImplementation(async (work: (executor: typeof tx) => Promise<unknown>) => {
+      await work(tx);
+      throw new Error('Commit failed');
+    });
+    const signUp = service.signUp({ ...credentials, firstName: 'Taras', lastName: 'Shevchenko' });
+
+    await expect(signUp).rejects.toThrow('Commit failed');
+    expect(eventEmitter.emit).not.toHaveBeenCalled();
   });
 
   it('verifies a dummy hash when the account does not exist', async () => {

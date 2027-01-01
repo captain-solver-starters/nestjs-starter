@@ -11,6 +11,11 @@
             "name": "@nestjs/authentication",
             "importNames": ["CurrentUser"],
             "message": "Import CurrentUser from '@/features/auth'."
+          },
+          {
+            "name": "@nestjs/event-emitter",
+            "importNames": ["OnEvent"],
+            "message": "Import OnEvent from '@/shared/event-emitter'."
           }
         ],
         "patterns": [
@@ -28,6 +33,33 @@
   "overrides": [
     {
       "files": ["libs/shared/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "@nestjs/event-emitter",
+                "importNames": ["OnEvent"],
+                "message": "Import OnEvent from '@/shared/event-emitter'."
+              }
+            ],
+            "patterns": [
+              {
+                "group": ["**/features/**"],
+                "message": "shared must not import features."
+              },
+              {
+                "group": ["@/features/**/*.js", "@/shared/**/*.js"],
+                "message": "Import the module through its index.ts, for example '@/features/users'."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["libs/shared/event-emitter/event-emitter.decorator.ts"],
       "rules": {
         "no-restricted-imports": [
           "error",
@@ -52,6 +84,13 @@
         "no-restricted-imports": [
           "error",
           {
+            "paths": [
+              {
+                "name": "@nestjs/event-emitter",
+                "importNames": ["OnEvent"],
+                "message": "Import OnEvent from '@/shared/event-emitter'."
+              }
+            ],
             "patterns": [
               {
                 "group": ["@/features/**/*.js", "@/shared/**/*.js"],
