@@ -3,11 +3,13 @@ import { NestFactory } from '@nestjs/core';
 import { ApiModule } from './api.module.js';
 
 async function bootstrap() {
+  const isProd = process.env.NODE_ENV === 'production';
   const app = await NestFactory.create(ApiModule, {
     logger: new ConsoleLogger({
-      json: process.env.NODE_ENV === 'production',
+      json: isProd,
       redact: ['password', 'authorization', 'cookie', 'token'],
     }),
+    forceCloseConnections: !isProd,
   });
   app.enableCsrfProtection();
   app.enableShutdownHooks();
