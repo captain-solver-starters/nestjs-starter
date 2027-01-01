@@ -1,3 +1,35 @@
+CREATE TABLE "auth_handoffs" (
+	"id" text PRIMARY KEY,
+	"user_id" uuid NOT NULL,
+	"code_challenge" text NOT NULL,
+	"method" text,
+	"created_at" timestamp with time zone NOT NULL,
+	"expires_at" timestamp with time zone NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE "oidc_accounts" (
+	"provider" text,
+	"subject" text,
+	"user_id" uuid NOT NULL,
+	"email" text,
+	"provider_user_id" text,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "oidc_accounts_pkey" PRIMARY KEY("provider","subject")
+);
+--> statement-breakpoint
+CREATE TABLE "oidc_states" (
+	"state" text PRIMARY KEY,
+	"provider" text NOT NULL,
+	"nonce" text,
+	"code_verifier" text NOT NULL,
+	"redirect_to" text,
+	"link" jsonb,
+	"handoff" jsonb,
+	"created_at" timestamp with time zone NOT NULL,
+	"expires_at" timestamp with time zone NOT NULL
+);
+--> statement-breakpoint
 CREATE TABLE "email_password_credentials" (
 	"user_id" uuid PRIMARY KEY,
 	"email" text NOT NULL UNIQUE,
@@ -48,11 +80,17 @@ CREATE TABLE "users" (
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
+CREATE INDEX "auth_handoffs_user_id_index" ON "auth_handoffs" ("user_id");--> statement-breakpoint
+CREATE INDEX "auth_handoffs_expires_at_index" ON "auth_handoffs" ("expires_at");--> statement-breakpoint
+CREATE INDEX "oidc_accounts_user_id_index" ON "oidc_accounts" ("user_id");--> statement-breakpoint
+CREATE INDEX "oidc_states_expires_at_index" ON "oidc_states" ("expires_at");--> statement-breakpoint
 CREATE INDEX "bearer_refresh_tokens_family_id_index" ON "bearer_refresh_tokens" ("family_id");--> statement-breakpoint
 CREATE INDEX "bearer_refresh_tokens_user_id_index" ON "bearer_refresh_tokens" ("user_id");--> statement-breakpoint
 CREATE INDEX "bearer_refresh_tokens_family_expires_at_index" ON "bearer_refresh_tokens" ("family_expires_at");--> statement-breakpoint
 CREATE INDEX "cookie_sessions_user_id_index" ON "cookie_sessions" ("user_id");--> statement-breakpoint
 CREATE INDEX "cookie_sessions_expires_at_index" ON "cookie_sessions" ("expires_at");--> statement-breakpoint
+ALTER TABLE "auth_handoffs" ADD CONSTRAINT "auth_handoffs_user_id_users_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE;--> statement-breakpoint
+ALTER TABLE "oidc_accounts" ADD CONSTRAINT "oidc_accounts_user_id_users_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "email_password_credentials" ADD CONSTRAINT "email_password_credentials_user_id_users_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "bearer_refresh_tokens" ADD CONSTRAINT "bearer_refresh_tokens_user_id_users_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "cookie_sessions" ADD CONSTRAINT "cookie_sessions_user_id_users_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE;--> statement-breakpoint

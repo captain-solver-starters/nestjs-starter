@@ -1,1 +1,0 @@
-ALTER TABLE "oidc_accounts" ADD COLUMN "provider_user_id" text;
