@@ -47,7 +47,7 @@ describe('Auth bearer', () => {
   };
 
   beforeEach(async () => {
-    vi.stubEnv('JWT_SECRET', 'a'.repeat(32));
+    vi.stubEnv('AUTH_JWT_SECRET', 'a'.repeat(32));
     findById.mockReset().mockResolvedValue(admin);
     const moduleFixture = await Test.createTestingModule({
       imports: [

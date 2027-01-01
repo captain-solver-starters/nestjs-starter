@@ -5,7 +5,9 @@ Signs users in and answers one question for the other features: who is making th
 | Folder                   | What it does                                                                                                          |
 | ------------------------ | --------------------------------------------------------------------------------------------------------------------- |
 | `core/auth-core`         | Configures [`@nestjs/authentication`](https://docs.nestjs.com/security/authentication) and connects the other modules |
+| `core/auth-oidc`         | Signs browsers in through identity providers, the `oidc_accounts` and `oidc_states` tables                            |
 | `methods/auth-password`  | Verifies an email and a password                                                                                      |
+| `methods/auth-google`    | Describes Google to `core/auth-oidc`: its credentials and where its profile keeps the name                            |
 | `transports/auth-cookie` | `cookieTransport`, type `cookie`: a session cookie, the `cookie_sessions` table                                       |
 | `transports/auth-bearer` | `bearerTransport`, type `bearer`: an access token and a refresh token, the `bearer_refresh_tokens` table              |
 
@@ -16,6 +18,15 @@ A method proves who the user is. A transport keeps the user signed in after that
 ```typescript
 @Module({
   imports: [AuthPasswordCookieModule.register(cookieTransport), AuthPasswordBearerModule.register(bearerTransport)],
+})
+export class AuthSetupModule {}
+```
+
+`core/auth-oidc` holds everything that identity providers share: the routes, the accounts, the logins in progress. A method such as `auth-google` is a module with the `@OidcIdentityProvider()` decorator, and `auth-oidc` finds the imported ones by it. `AuthGoogleModule` imports `AuthOidcModule` and knows nothing about transports. `AuthGoogleCookieModule` in `bridges/` adds the cookie transport, and only it is exported:
+
+```typescript
+@Module({
+  imports: [AuthGoogleCookieModule.register(cookieTransport)],
 })
 export class AuthSetupModule {}
 ```
@@ -64,11 +75,25 @@ The decorator on the parameter also decides how the guard authenticates the meth
 
 For browsers, the first request to a method with `@CurrentUserClaims()` loads the session and the user, and sets a second cookie: a JWT with the user's id and roles, valid for 15 minutes. The next requests read it instead of the database. It works only together with the session cookie it was issued for.
 
+## Identity providers
+
+| Route                               | What it does                                                                                     |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `GET /auth/oidc/:provider/login`    | Redirects to the provider. `?redirectTo=/path` sets where to return, `?link=true` links accounts |
+| `GET /auth/oidc/:provider/callback` | Signs the user in with a session cookie and redirects                                            |
+
+Open the login route as a page, not with `fetch()`. Register `<AUTH_OIDC_CALLBACK_ORIGIN>/auth/oidc/google/callback` as the redirect URI in the Google console. Without `redirectTo` the browser returns to `AUTH_OIDC_REDIRECT_AFTER_LOGIN`.
+
+An account is found by the provider and the user's id there, never by email: nobody confirms the emails of `auth-password`, so a person who uses both a password and Google gets two users. To get one, they sign in and open the login route with `?link=true`.
+
+`oidc_accounts.email` holds the address only if the provider verified it, and is updated on every sign-in.
+
 ## Rules
 
 - Import `AuthModule`, not `AuthenticationModule` from `@nestjs/authentication`. `AuthModule` exports it already configured. Methods and transports import `AuthCoreModule` instead.
 - Import `@CurrentUser()` from `@/features/auth`, not from `@nestjs/authentication`. The linter rejects the second one. Use only one of `@CurrentUser()` and `@CurrentUserClaims()` in a method. Using both stops the application from starting.
 - Do not use `@CurrentUserClaims()` where a deleted user or a revoked role must lose access at once, such as admin routes.
+- `AuthOidcModule` has no `register()`: every identity provider imports the same module, and a dynamic one would be created once per provider.
 - Sign users in with a `LoginTransport`, not `SignInService` or `TokenService`. The bearer transport also puts the roles in the access token.
 - A provider registered with `AuthenticationRegistry` must check `AcceptUserClaims`, the mark `@CurrentUserClaims()` leaves on a method: one that loads the user skips marked methods, one that reads only the token skips all others.
 - Put the guard on the controller, not on its methods. A new method is then closed until it gets `@Public()`.

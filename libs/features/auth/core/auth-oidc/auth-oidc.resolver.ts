@@ -1,0 +1,90 @@
+import { Injectable } from '@nestjs/common';
+import {
+  AuthenticationRegistry,
+  OidcAccountResolver,
+  type OAuthTokens,
+  type OidcProfile,
+  type OidcResolveContext,
+} from '@nestjs/authentication';
+import { ModulesContainer } from '@nestjs/core';
+import { InjectDrizzle } from '@nestjs/drizzle';
+import { and, eq } from 'drizzle-orm';
+import { z } from 'zod';
+import { personNameFields, UsersService } from '@/features/users';
+import { collectIdentityProviders } from './auth-oidc.identity-providers.js';
+import type { AuthOidcDatabase, AuthOidcDatabaseExecutor } from './auth-oidc.relations.js';
+import type { OidcIdentityProviderDefinition } from './auth-oidc.types.js';
+import { oidcAccounts } from './entities/oidc-account.entity.js';
+
+const personNameSchema = z.object({
+  firstName: personNameFields.firstName.optional().catch(undefined),
+  lastName: personNameFields.lastName.optional().catch(undefined),
+});
+
+const getVerifiedEmail = ({ email, emailVerified }: OidcProfile): string | null => (emailVerified && email) || null;
+
+@Injectable()
+export class AuthOidcResolver extends OidcAccountResolver {
+  private readonly identityProviders: Map<string, OidcIdentityProviderDefinition>;
+
+  constructor(
+    @InjectDrizzle() private readonly db: AuthOidcDatabase,
+    private readonly usersService: UsersService,
+    modules: ModulesContainer,
+    registry: AuthenticationRegistry,
+  ) {
+    super();
+    this.identityProviders = collectIdentityProviders(modules);
+    registry.registerHandler('oidc', this);
+  }
+
+  async resolveUser(
+    profile: OidcProfile,
+    _tokens: OAuthTokens,
+    { linkTo }: OidcResolveContext,
+  ): Promise<{ id: string } | null> {
+    if (linkTo) {
+      const ownerId = await this.saveAccount(profile, linkTo.id);
+      return ownerId === linkTo.id ? { id: ownerId } : null;
+    }
+    return { id: (await this.refreshAccount(profile)) ?? (await this.createUser(profile)) };
+  }
+
+  private async refreshAccount(profile: OidcProfile): Promise<string | undefined> {
+    const [account] = await this.db
+      .update(oidcAccounts)
+      .set({ email: getVerifiedEmail(profile) })
+      .where(and(eq(oidcAccounts.provider, profile.provider), eq(oidcAccounts.subject, profile.subject)))
+      .returning({ userId: oidcAccounts.userId });
+    return account?.userId;
+  }
+
+  private createUser(profile: OidcProfile): Promise<string> {
+    const personName = personNameSchema.parse(
+      this.identityProviders.get(profile.provider)?.toPersonName(profile) ?? {},
+    );
+
+    return this.db.transaction(async (tx) => {
+      const user = await this.usersService.create(personName, tx);
+      const ownerId = await this.saveAccount(profile, user.id, tx);
+      if (ownerId !== user.id) {
+        await this.usersService.delete(user.id, tx);
+      }
+      return ownerId;
+    });
+  }
+
+  private async saveAccount(
+    profile: OidcProfile,
+    userId: string,
+    executor: AuthOidcDatabaseExecutor = this.db,
+  ): Promise<string> {
+    const email = getVerifiedEmail(profile);
+    const [account] = await executor
+      .insert(oidcAccounts)
+      .values({ provider: profile.provider, subject: profile.subject, userId, email })
+      .onConflictDoUpdate({ target: [oidcAccounts.provider, oidcAccounts.subject], set: { email } })
+      .returning({ userId: oidcAccounts.userId });
+    return account.userId;
+  }
+}

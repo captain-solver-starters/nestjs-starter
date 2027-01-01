@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { registerAs } from '@/shared/config';
 
 const authCookieEnvSchema = z.object({
-  JWT_SECRET: z.string().min(32),
+  AUTH_JWT_SECRET: z.string().min(32),
 });
 
 export const authCookieConfig = registerAs('authCookie', () => {
@@ -15,7 +15,7 @@ export const authCookieConfig = registerAs('authCookie', () => {
     },
     token: {
       cookieName: '__Host-session-token',
-      key: env.JWT_SECRET,
+      key: env.AUTH_JWT_SECRET,
       type: 'session+jwt',
       ttlSeconds: 15 * 60,
     },

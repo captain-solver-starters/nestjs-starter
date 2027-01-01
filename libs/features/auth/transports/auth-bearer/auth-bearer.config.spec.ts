@@ -6,16 +6,16 @@ describe('auth bearer config', () => {
   });
 
   it('maps environment variables', () => {
-    vi.stubEnv('JWT_SECRET', 'jwt-secret-of-at-least-32-characters');
+    vi.stubEnv('AUTH_JWT_SECRET', 'jwt-secret-of-at-least-32-characters');
 
     expect(authBearerConfig()).toMatchObject({
       accessToken: { key: 'jwt-secret-of-at-least-32-characters' },
     });
   });
 
-  it('rejects an invalid JWT_SECRET', () => {
-    vi.stubEnv('JWT_SECRET', 'short');
+  it('rejects an invalid AUTH_JWT_SECRET', () => {
+    vi.stubEnv('AUTH_JWT_SECRET', 'short');
 
-    expect(() => authBearerConfig()).toThrow('JWT_SECRET');
+    expect(() => authBearerConfig()).toThrow('AUTH_JWT_SECRET');
   });
 });

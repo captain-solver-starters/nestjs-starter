@@ -6,16 +6,16 @@ describe('auth cookie config', () => {
   });
 
   it('maps environment variables', () => {
-    vi.stubEnv('JWT_SECRET', 'jwt-secret-of-at-least-32-characters');
+    vi.stubEnv('AUTH_JWT_SECRET', 'jwt-secret-of-at-least-32-characters');
 
     expect(authCookieConfig()).toMatchObject({
       token: { key: 'jwt-secret-of-at-least-32-characters' },
     });
   });
 
-  it('rejects an invalid JWT_SECRET', () => {
-    vi.stubEnv('JWT_SECRET', 'short');
+  it('rejects an invalid AUTH_JWT_SECRET', () => {
+    vi.stubEnv('AUTH_JWT_SECRET', 'short');
 
-    expect(() => authCookieConfig()).toThrow('JWT_SECRET');
+    expect(() => authCookieConfig()).toThrow('AUTH_JWT_SECRET');
   });
 });
