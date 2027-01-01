@@ -22,6 +22,15 @@ export interface LoginTransport<T extends LoginType = LoginType> {
   revokeAll(userId: string): Promise<void>;
 }
 
+export interface BearerLoginTransport extends LoginTransport<'bearer'> {
+  refresh(refreshToken: string): Promise<TokenPair>;
+}
+
+export interface LoginTransports {
+  cookie: LoginTransport<'cookie'>;
+  bearer: BearerLoginTransport;
+}
+
 export interface LoginTransportDefinition<T extends LoginType> {
   module: Type;
   service: Type<LoginTransport<T>>;

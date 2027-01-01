@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { AuthenticationStorage, type OidcStateStore, type OidcTransaction } from '@nestjs/authentication';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { desc, eq, inArray, lte } from 'drizzle-orm';
+import { AuthOidcFlow } from '../auth-oidc.flow.js';
 import type { AuthOidcDatabase } from '../auth-oidc.relations.js';
 import { oidcStates } from '../entities/oidc-state.entity.js';
 
@@ -11,6 +12,7 @@ export const MAX_PENDING_LOGINS = 10_000;
 export class AuthOidcStateStore implements OidcStateStore {
   constructor(
     @InjectDrizzle() private readonly db: AuthOidcDatabase,
+    private readonly flow: AuthOidcFlow,
     storage: AuthenticationStorage,
   ) {
     storage.registerSource({ oidcStates: this });
@@ -24,6 +26,7 @@ export class AuthOidcStateStore implements OidcStateStore {
       codeVerifier: transaction.codeVerifier,
       redirectTo: transaction.redirectTo,
       link: transaction.link,
+      handoff: this.flow.handoff,
       createdAt: transaction.createdAt,
       expiresAt: transaction.expiresAt,
     });
@@ -44,10 +47,22 @@ export class AuthOidcStateStore implements OidcStateStore {
 
   async consumeOidcState(state: string): Promise<OidcTransaction | undefined> {
     const [row] = await this.db.delete(oidcStates).where(eq(oidcStates.state, state)).returning();
-    return row && this.toTransaction(row);
+    if (!row) {
+      return undefined;
+    }
+    const { handoff, ...transaction } = row;
+    if (handoff) {
+      this.flow.restoreHandoff(handoff);
+    }
+    return this.toTransaction(transaction);
   }
 
-  private toTransaction({ nonce, redirectTo, link, ...row }: typeof oidcStates.$inferSelect): OidcTransaction {
+  private toTransaction({
+    nonce,
+    redirectTo,
+    link,
+    ...row
+  }: Omit<typeof oidcStates.$inferSelect, 'handoff'>): OidcTransaction {
     return {
       ...row,
       ...(nonce && { nonce }),

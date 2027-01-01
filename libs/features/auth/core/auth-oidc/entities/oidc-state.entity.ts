@@ -1,3 +1,4 @@
+import type { HandoffRequest } from '@nestjs/authentication';
 import { index, jsonb, snakeCase, text, timestamp } from 'drizzle-orm/pg-core';
 
 export const oidcStates = snakeCase.table(
@@ -9,6 +10,7 @@ export const oidcStates = snakeCase.table(
     codeVerifier: text().notNull(),
     redirectTo: text(),
     link: jsonb().$type<{ userId: string; sessionId: string }>(),
+    handoff: jsonb().$type<HandoffRequest>(),
     createdAt: timestamp({ withTimezone: true }).notNull(),
     expiresAt: timestamp({ withTimezone: true }).notNull(),
   },

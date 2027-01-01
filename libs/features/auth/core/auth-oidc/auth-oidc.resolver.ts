@@ -11,6 +11,7 @@ import { InjectDrizzle } from '@nestjs/drizzle';
 import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { personNameFields, UsersService } from '@/features/users';
+import { AuthOidcFlow, HandoffReadyError } from './auth-oidc.flow.js';
 import { collectIdentityProviders } from './auth-oidc.identity-providers.js';
 import type { AuthOidcDatabase, AuthOidcDatabaseExecutor } from './auth-oidc.relations.js';
 import type { OidcIdentityProviderDefinition } from './auth-oidc.types.js';
@@ -30,6 +31,7 @@ export class AuthOidcResolver extends OidcAccountResolver {
   constructor(
     @InjectDrizzle() private readonly db: AuthOidcDatabase,
     private readonly usersService: UsersService,
+    private readonly flow: AuthOidcFlow,
     modules: ModulesContainer,
     registry: AuthenticationRegistry,
   ) {
@@ -47,7 +49,11 @@ export class AuthOidcResolver extends OidcAccountResolver {
       const ownerId = await this.saveAccount(profile, linkTo.id);
       return ownerId === linkTo.id ? { id: ownerId } : null;
     }
-    return { id: (await this.refreshAccount(profile)) ?? (await this.createUser(profile)) };
+    const id = (await this.refreshAccount(profile)) ?? (await this.createUser(profile));
+    if (this.flow.handoff) {
+      throw new HandoffReadyError(id);
+    }
+    return { id };
   }
 
   private async refreshAccount(profile: OidcProfile): Promise<string | undefined> {

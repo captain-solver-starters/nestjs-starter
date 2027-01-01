@@ -5,6 +5,7 @@ import { getDrizzleToken } from '@nestjs/drizzle';
 import { Test, type TestingModule } from '@nestjs/testing';
 import { eq, like, sql } from 'drizzle-orm';
 import { DrizzlePostgresModule } from '@/shared/drizzle-postgres';
+import { AuthOidcFlow, type OidcFlowContext } from '../auth-oidc.flow.js';
 import { authOidcRelations, type AuthOidcDatabase } from '../auth-oidc.relations.js';
 import { oidcStates } from '../entities/oidc-state.entity.js';
 import { AuthOidcStateStore, MAX_PENDING_LOGINS } from './auth-oidc-state.store.js';
@@ -13,7 +14,9 @@ describe('Auth OIDC state store (e2e)', () => {
   let moduleFixture: TestingModule;
   let db: AuthOidcDatabase;
 
-  const createStore = (database: AuthOidcDatabase) => new AuthOidcStateStore(database, new AuthenticationStorage());
+  const flow = new AuthOidcFlow();
+  const createStore = (database: AuthOidcDatabase) =>
+    new AuthOidcStateStore(database, flow, new AuthenticationStorage());
 
   beforeAll(async () => {
     moduleFixture = await Test.createTestingModule({
@@ -35,6 +38,24 @@ describe('Auth OIDC state store (e2e)', () => {
   for (const testCase of cases) {
     it(testCase.name, () => testCase.run());
   }
+
+  it('keeps the request of an application next to the login', async () => {
+    const store = createStore(db);
+    const state = randomUUID();
+    const handoff = { redirectUri: 'com.example.app:/callback', codeChallenge: 'challenge' };
+    const transaction = {
+      state,
+      provider: 'test',
+      codeVerifier: 'verifier',
+      createdAt: new Date(),
+      expiresAt: new Date(Date.now() + 60_000),
+    };
+    await flow.run({ handoff }, () => store.saveOidcState(transaction));
+
+    const context: OidcFlowContext = {};
+    await expect(flow.run(context, () => store.consumeOidcState(state))).resolves.toEqual(transaction);
+    expect(context).toEqual({ handoff });
+  });
 
   it('drops the logins that expire first past the cap', async () => {
     const prefix = randomUUID();

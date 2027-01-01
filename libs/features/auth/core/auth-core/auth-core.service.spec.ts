@@ -9,6 +9,7 @@ describe('AuthCoreService', () => {
     type,
     signIn: vi.fn().mockResolvedValue({}),
     revokeAll: vi.fn().mockResolvedValue(undefined),
+    refresh: vi.fn(),
   });
 
   beforeEach(() => {
@@ -30,6 +31,14 @@ describe('AuthCoreService', () => {
     service.registerTransport(createTransport('bearer'));
 
     expect(() => service.registerTransport(createTransport('bearer'))).toThrow('already registered');
+  });
+
+  it('returns a registered transport', () => {
+    const transport = createTransport('bearer');
+    service.registerTransport(transport);
+
+    expect(service.getTransport('bearer')).toBe(transport);
+    expect(() => service.getTransport('cookie')).toThrow('"cookie" login transport is not registered');
   });
 
   it('refuses to start without transports', () => {

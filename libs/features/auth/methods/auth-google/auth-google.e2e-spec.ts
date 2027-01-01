@@ -98,4 +98,13 @@ describe('Auth Google (e2e)', () => {
       expect(callback.get('Set-Cookie')).toBeUndefined();
     },
   );
+
+  it('starts a login from an application', async () => {
+    const response = await request(app.getHttpServer())
+      .get('/auth/oidc/google/login/app')
+      .query({ redirectUri: 'com.example.app:/callback', codeChallenge: 'a'.repeat(43) })
+      .expect(302);
+
+    expect(new URL(response.get('Location')!).searchParams.get('client_id')).toBe('google-client-id');
+  });
 });

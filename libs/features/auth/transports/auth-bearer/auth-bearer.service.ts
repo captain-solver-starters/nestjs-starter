@@ -2,14 +2,14 @@ import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { TokenService, type TokenPair } from '@nestjs/authentication';
 import {
   AuthCoreService,
+  type BearerLoginTransport,
   type LoginOptions,
-  type LoginTransport,
   type UserClaims,
 } from '@/features/auth/core/auth-core';
 import { UsersService } from '@/features/users';
 
 @Injectable()
-export class AuthBearerService implements LoginTransport<'bearer'> {
+export class AuthBearerService implements BearerLoginTransport {
   readonly type = 'bearer';
 
   constructor(

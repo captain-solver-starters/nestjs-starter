@@ -6,9 +6,11 @@ import { DrizzlePostgresModule } from '@/shared/drizzle-postgres';
 import { ThrottlerModule } from '@/shared/throttler';
 import { authOidcConfig } from './auth-oidc.config.js';
 import { AuthOidcController } from './auth-oidc.controller.js';
+import { AuthOidcFlow } from './auth-oidc.flow.js';
 import { collectIdentityProviders } from './auth-oidc.identity-providers.js';
 import { authOidcRelations } from './auth-oidc.relations.js';
 import { AuthOidcResolver } from './auth-oidc.resolver.js';
+import { AuthOidcService } from './auth-oidc.service.js';
 import { AuthOidcStateStore } from './stores/auth-oidc-state.store.js';
 
 @AuthOptions((modules) => {
@@ -30,6 +32,6 @@ import { AuthOidcStateStore } from './stores/auth-oidc-state.store.js';
     UsersModule,
   ],
   controllers: [AuthOidcController],
-  providers: [AuthOidcResolver, AuthOidcStateStore],
+  providers: [AuthOidcFlow, AuthOidcResolver, AuthOidcService, AuthOidcStateStore],
 })
 export class AuthOidcModule {}

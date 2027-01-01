@@ -80,4 +80,13 @@ describe('Auth GitHub (e2e)', () => {
 
     expect(user).toMatchObject({ firstName, lastName: expectedLastName });
   });
+
+  it('starts a login from an application', async () => {
+    const response = await request(app.getHttpServer())
+      .get('/auth/oidc/github/login/app')
+      .query({ redirectUri: 'com.example.app:/callback', codeChallenge: 'a'.repeat(43) })
+      .expect(302);
+
+    expect(new URL(response.get('Location')!).searchParams.get('client_id')).toBe('github-client-id');
+  });
 });

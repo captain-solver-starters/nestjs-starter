@@ -55,6 +55,7 @@ describe('Auth password transports (e2e)', () => {
 
   it('works with bearer tokens only in production', async () => {
     vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('AUTH_HANDOFF_REDIRECT_URIS', undefined);
     const server = await start(AuthPasswordBearerModule.register(bearerTransport));
     const email = await signUp(server);
 
@@ -67,5 +68,6 @@ describe('Auth password transports (e2e)', () => {
     await request(server).post('/auth/sign-out-everywhere').auth(accessToken, { type: 'bearer' }).expect(204);
     await request(server).post('/auth/token/refresh').send({ refreshToken }).expect(401);
     await request(server).post('/auth/sign-out').expect(404);
+    await request(server).post('/auth/token/exchange').expect(404);
   });
 });

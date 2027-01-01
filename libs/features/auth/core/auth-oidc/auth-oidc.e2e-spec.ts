@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { type INestApplication, Module } from '@nestjs/common';
 import { getDrizzleToken } from '@nestjs/drizzle';
 import { Test } from '@nestjs/testing';
@@ -6,10 +6,12 @@ import { eq } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
+import { AuthHandoffModule } from '@/features/auth/core/auth-handoff';
+import { bearerTransport } from '@/features/auth/transports/auth-bearer';
 import { cookieTransport } from '@/features/auth/transports/auth-cookie';
-import { users } from '@/features/users';
+import { RolesService, users } from '@/features/users';
 import { oidcAccounts } from './entities/oidc-account.entity.js';
-import { AuthOidcModule, OidcIdentityProvider } from './index.js';
+import { AuthOidcModule, OidcBridge, OidcIdentityProvider } from './index.js';
 
 const origin = 'https://identity.example.com';
 
@@ -49,6 +51,30 @@ class TestIdentityModule {}
 }))
 @Module({ imports: [AuthOidcModule] })
 class OtherIdentityModule {}
+
+@OidcIdentityProvider(() => ({
+  name: 'app-only',
+  config: { issuer: 'https://app-only.example.com', clientId: 'client-id', clientSecret: 'client-secret' },
+  toPersonName: () => ({}),
+}))
+@Module({ imports: [AuthOidcModule] })
+class AppOnlyIdentityModule {}
+
+@OidcBridge({ provider: 'test', transport: 'cookie' })
+@Module({ imports: [TestIdentityModule] })
+class TestCookieModule {}
+
+@OidcBridge({ provider: 'test', transport: 'bearer' })
+@Module({ imports: [TestIdentityModule] })
+class TestBearerModule {}
+
+@OidcBridge({ provider: 'other', transport: 'cookie' })
+@Module({ imports: [OtherIdentityModule] })
+class OtherCookieModule {}
+
+@OidcBridge({ provider: 'app-only', transport: 'bearer' })
+@Module({ imports: [AppOnlyIdentityModule] })
+class AppOnlyBearerModule {}
 
 describe('Auth OIDC (e2e)', () => {
   const lastName = `${randomUUID()}.auth-oidc.test`;
@@ -132,7 +158,15 @@ describe('Auth OIDC (e2e)', () => {
     vi.stubEnv('AUTH_OIDC_REDIRECT_AFTER_ERROR', '/sign-in');
     vi.spyOn(globalThis, 'fetch').mockImplementation(answerAsIdentityProvider);
     const moduleFixture = await Test.createTestingModule({
-      imports: [cookieTransport.module, TestIdentityModule, OtherIdentityModule],
+      imports: [
+        cookieTransport.module,
+        bearerTransport.module,
+        AuthHandoffModule,
+        TestCookieModule,
+        TestBearerModule,
+        OtherCookieModule,
+        AppOnlyBearerModule,
+      ],
     }).compile();
     app = moduleFixture.createNestApplication();
     await app.init();
@@ -258,5 +292,109 @@ describe('Auth OIDC (e2e)', () => {
   it('rejects invalid input', async () => {
     await get('/auth/oidc/test/login?link=maybe').expect(400);
     await get('/auth/oidc/unknown/login').expect(404);
+  });
+
+  describe('from an application', () => {
+    const redirectUri = 'com.example.app:/callback';
+
+    const createVerifier = () => {
+      const codeVerifier = randomBytes(32).toString('base64url');
+      return { codeVerifier, codeChallenge: createHash('sha256').update(codeVerifier).digest('base64url') };
+    };
+
+    const startAppLogin = async (codeChallenge: string, ...cookies: string[]) => {
+      const query = new URLSearchParams({ redirectUri, codeChallenge, state: 'app-state' });
+      const response = await get(`/auth/oidc/test/login/app?${query}`, ...cookies).expect(302);
+      return {
+        state: new URL(response.get('Location')!).searchParams.get('state')!,
+        transactionCookie: response.get('Set-Cookie')![0].split(';')[0],
+      };
+    };
+
+    const getCode = async (subject: string, codeChallenge: string) => {
+      const { state, transactionCookie } = await startAppLogin(codeChallenge);
+      const response = await finishLogin(subject, state, transactionCookie).expect(302);
+      const location = new URL(response.get('Location')!);
+      expect(location.protocol + location.pathname).toBe(redirectUri);
+      expect(location.searchParams.get('state')).toBe('app-state');
+      expect(response.get('Set-Cookie')).toBeUndefined();
+      return location.searchParams.get('code')!;
+    };
+
+    const exchange = (code: string, codeVerifier: string) =>
+      request(app.getHttpServer()).post('/auth/token/exchange').send({ code, codeVerifier });
+
+    const appMe = async (accessToken: string) =>
+      (await request(app.getHttpServer()).get('/auth/me').auth(accessToken, { type: 'bearer' }).expect(200)).body;
+
+    it('returns a code that is exchanged for tokens once', async () => {
+      const subject = createIdentity();
+      const { codeVerifier, codeChallenge } = createVerifier();
+      const code = await getCode(subject, codeChallenge);
+
+      const { body } = await exchange(code, codeVerifier).expect(200);
+      await expect(appMe(body.accessToken)).resolves.toMatchObject({ firstName: 'Taras', lastName });
+      await exchange(code, codeVerifier).expect(401);
+      await request(app.getHttpServer())
+        .post('/auth/token/refresh')
+        .send({ refreshToken: body.refreshToken })
+        .expect(200);
+    });
+
+    it('finds the same user as a browser and puts the roles in the token', async () => {
+      const subject = createIdentity();
+      const user = await me((await signIn(subject)).session);
+      await app.get(RolesService, { strict: false }).assign(user.id, 'admin');
+      const { codeVerifier, codeChallenge } = createVerifier();
+
+      const { body } = await exchange(await getCode(subject, codeChallenge), codeVerifier).expect(200);
+      const claims = JSON.parse(Buffer.from(body.accessToken.split('.')[1], 'base64url').toString());
+      expect(claims).toMatchObject({ sub: user.id, roles: ['admin'] });
+    });
+
+    it('burns the code after a wrong verifier', async () => {
+      const { codeVerifier, codeChallenge } = createVerifier();
+      const code = await getCode(createIdentity(), codeChallenge);
+
+      await exchange(code, createVerifier().codeVerifier).expect(401);
+      await exchange(code, codeVerifier).expect(401);
+    });
+
+    it('leaves the session of the browser alone', async () => {
+      const { session } = await signIn(createIdentity());
+      const user = await me(session);
+      const { state, transactionCookie } = await startAppLogin(createVerifier().codeChallenge, session);
+      await finishLogin(createIdentity(), state, transactionCookie, session).expect(302);
+
+      await expect(me(session)).resolves.toEqual(user);
+    });
+
+    it.each([
+      ['error=access_denied', 'access_denied'],
+      ['code=outage', 'provider_unavailable'],
+    ])('returns to the application with an error after %s', async (query, error) => {
+      const { state, transactionCookie } = await startAppLogin(createVerifier().codeChallenge);
+      const response = await get(`/auth/oidc/test/callback?${query}&state=${state}`, transactionCookie).expect(302);
+
+      expect(response.get('Location')).toBe(`${redirectUri}?error=${error}&state=app-state`);
+    });
+
+    it('refuses an unknown redirect URI, a bad challenge and invalid input', async () => {
+      const { codeChallenge } = createVerifier();
+      const start = (query: Record<string, string>) => get(`/auth/oidc/test/login/app?${new URLSearchParams(query)}`);
+
+      await start({ redirectUri: 'https://attacker.example', codeChallenge }).expect(400);
+      await start({ redirectUri, codeChallenge: 'plain' }).expect(400);
+      await start({ redirectUri }).expect(400);
+      await request(app.getHttpServer()).post('/auth/token/exchange').send({ code: 'code' }).expect(400);
+    });
+
+    it('opens a login only for the transports of the provider', async () => {
+      const query = new URLSearchParams({ redirectUri, codeChallenge: createVerifier().codeChallenge });
+
+      await get(`/auth/oidc/other/login/app?${query}`).expect(404);
+      await get('/auth/oidc/app-only/login').expect(404);
+      await get(`/auth/oidc/unknown/login/app?${query}`).expect(404);
+    });
   });
 });

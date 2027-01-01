@@ -5,7 +5,8 @@ Signs users in and answers one question for the other features: who is making th
 | Folder                   | What it does                                                                                                          |
 | ------------------------ | --------------------------------------------------------------------------------------------------------------------- |
 | `core/auth-core`         | Configures [`@nestjs/authentication`](https://docs.nestjs.com/security/authentication) and connects the other modules |
-| `core/auth-oidc`         | Signs browsers in through identity providers, the `oidc_accounts` and `oidc_states` tables                            |
+| `core/auth-oidc`         | Signs users in through identity providers, the `oidc_accounts` and `oidc_states` tables                               |
+| `core/auth-handoff`      | Passes a sign-in from a browser to a mobile application with a one-time code, the `auth_handoffs` table               |
 | `methods/auth-password`  | Verifies an email and a password                                                                                      |
 | `methods/auth-google`    | Describes Google to `core/auth-oidc`: its credentials and where its profile keeps the name                            |
 | `methods/auth-github`    | The same for GitHub, which has one field for the whole name                                                           |
@@ -23,14 +24,18 @@ A method proves who the user is. A transport keeps the user signed in after that
 export class AuthSetupModule {}
 ```
 
-`core/auth-oidc` holds everything that identity providers share: the routes, the accounts, the logins in progress. A method such as `auth-google` is a module with the `@OidcIdentityProvider()` decorator, and `auth-oidc` finds the imported ones by it. `AuthGoogleModule` imports `AuthOidcModule` and knows nothing about transports. `AuthGoogleCookieModule` in `bridges/` adds the cookie transport, and only it is exported:
+`core/auth-oidc` holds everything that identity providers share: the routes, the accounts, the logins in progress. A method such as `auth-google` is a module with the `@OidcIdentityProvider()` decorator, and `auth-oidc` finds the imported ones by it. `AuthGoogleModule` imports `AuthOidcModule` and knows nothing about transports. Its bridges, `AuthGoogleCookieModule` for browsers and `AuthGoogleBearerModule` for mobile applications, carry the `@OidcBridge()` decorator, and only they are exported:
 
 ```typescript
 @Module({
-  imports: [AuthGoogleCookieModule.register(cookieTransport)],
+  imports: [AuthGoogleCookieModule.register(cookieTransport), AuthGoogleBearerModule.register(bearerTransport)],
 })
 export class AuthSetupModule {}
 ```
+
+The bearer bridges also import `core/auth-handoff`. It is not a transport: it delivers the result of a sign-in once, and the bearer transport, which it gets from `AuthCoreService`, keeps the user signed in. Without these bridges the application needs neither its table nor `AUTH_HANDOFF_REDIRECT_URIS`.
+
+The routes are shared, so `auth-oidc` answers 404 for a provider without the bridge a route needs.
 
 `auth/index.ts` exports only what other features need: `AuthModule`, `@CurrentUser()`, `@CurrentUserClaims()` and the type `UserClaims`. The rest of `auth-core`, such as `AuthCoreService` and `COOKIE_TRANSPORT`, is for methods and transports. They are not exported from `auth/index.ts` either: otherwise a feature that needs one decorator would load all of them.
 
@@ -78,10 +83,12 @@ For browsers, the first request to a method with `@CurrentUserClaims()` loads th
 
 ## Identity providers
 
-| Route                               | What it does                                                                                     |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `GET /auth/oidc/:provider/login`    | Redirects to the provider. `?redirectTo=/path` sets where to return, `?link=true` links accounts |
-| `GET /auth/oidc/:provider/callback` | Signs the user in with a session cookie and redirects                                            |
+| Route                                | What it does                                                                                               |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| `GET /auth/oidc/:provider/login`     | Redirects a browser to the provider. `?redirectTo=/path` sets where to return, `?link=true` links accounts |
+| `GET /auth/oidc/:provider/login/app` | The same for an application: `redirectUri`, `codeChallenge` and an optional `state`                        |
+| `GET /auth/oidc/:provider/callback`  | Signs a browser in with a session cookie, or returns to the application with a one-time code               |
+| `POST /auth/token/exchange`          | Exchanges `code` and `codeVerifier` for an access token and a refresh token                                |
 
 Open the login route as a page, not with `fetch()`. Register `<AUTH_OIDC_CALLBACK_ORIGIN>/auth/oidc/google/callback` as the redirect URI in the Google console, and the same with `github` in the GitHub OAuth App. Without `redirectTo` the browser returns to `AUTH_OIDC_REDIRECT_AFTER_LOGIN`.
 
@@ -95,11 +102,21 @@ A failed callback returns to `AUTH_OIDC_REDIRECT_AFTER_ERROR` with a code in `?e
 | `provider_unavailable` | The provider did not answer                                                              |
 | `login_failed`         | Anything else, such as wrong credentials of the application                              |
 
-The login route answers with JSON when it fails.
+The login routes answer with JSON when they fail.
 
 An account is found by the provider and the user's id there, never by email: nobody confirms the emails of `auth-password`, so a person who uses both a password and Google gets two users. To get one, they sign in and open the login route with `?link=true`.
 
 `oidc_accounts.email` holds the address only if the provider verified it, and is updated on every sign-in.
+
+### Mobile applications
+
+1. The application makes a random `codeVerifier` (43 characters, base64url of 32 bytes), and opens `login/app` in the system browser with `codeChallenge`, the base64url SHA-256 of it.
+2. The callback returns to `redirectUri` with `code` and `state`, or with `error` and `state`. The application checks that `state` is its own.
+3. The application sends `code` and `codeVerifier` to `POST /auth/token/exchange`. The code works once, for 5 minutes.
+
+`AUTH_HANDOFF_REDIRECT_URIS` lists the allowed values of `redirectUri`, separated by commas and matched exactly. Prefer `https` links that the application has claimed (Universal Links, App Links): any application can register a custom scheme.
+
+No session is created, and a user signed in to the website in the same browser stays signed in. `HandoffService` issues tokens without roles, so the exchange refreshes them at once: `@CurrentUserClaims()` needs the roles.
 
 ## Rules
 
@@ -107,6 +124,7 @@ An account is found by the provider and the user's id there, never by email: nob
 - Import `@CurrentUser()` from `@/features/auth`, not from `@nestjs/authentication`. The linter rejects the second one. Use only one of `@CurrentUser()` and `@CurrentUserClaims()` in a method. Using both stops the application from starting.
 - Do not use `@CurrentUserClaims()` where a deleted user or a revoked role must lose access at once, such as admin routes.
 - `AuthOidcModule` has no `register()`: every identity provider imports the same module, and a dynamic one would be created once per provider.
+- An application with identity providers and only bearer bridges must also import `cookieTransport.module`. `@nestjs/authentication` requires a session store for them in production, even though no session is created.
 - Sign users in with a `LoginTransport`, not `SignInService` or `TokenService`. The bearer transport also puts the roles in the access token.
 - A provider registered with `AuthenticationRegistry` must check `AcceptUserClaims`, the mark `@CurrentUserClaims()` leaves on a method: one that loads the user skips marked methods, one that reads only the token skips all others.
 - Put the guard on the controller, not on its methods. A new method is then closed until it gets `@Public()`.
