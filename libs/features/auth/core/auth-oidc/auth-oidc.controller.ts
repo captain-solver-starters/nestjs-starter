@@ -5,11 +5,13 @@ import {
   Query,
   Redirect,
   StandardSchemaValidationPipe,
+  UseFilters,
   UseGuards,
   UsePipes,
 } from '@nestjs/common';
 import { type OidcRedirect, OidcService } from '@nestjs/authentication';
 import { ThrottlerGuard } from '@nestjs/throttler';
+import { AuthOidcCallbackFilter } from './auth-oidc-callback.filter.js';
 import { oidcLoginSchema, type OidcLoginDto } from './dto/oidc-login.dto.js';
 
 @Controller('auth/oidc/:provider')
@@ -27,6 +29,7 @@ export class AuthOidcController {
     return this.oidcService.start(provider, { redirectTo, link: link === 'true' });
   }
 
+  @UseFilters(AuthOidcCallbackFilter)
   @Get('callback')
   @Redirect()
   callback(@Param('provider') provider: string, @Query() query: Record<string, unknown>): Promise<OidcRedirect> {

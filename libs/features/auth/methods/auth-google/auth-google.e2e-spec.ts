@@ -94,7 +94,7 @@ describe('Auth Google (e2e)', () => {
     async (claims) => {
       const { callback } = await signIn(claims);
 
-      expect(callback.status).toBe(401);
+      expect(callback.get('Location')).toBe('/?error=login_failed');
       expect(callback.get('Set-Cookie')).toBeUndefined();
     },
   );

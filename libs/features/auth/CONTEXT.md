@@ -8,6 +8,7 @@ Signs users in and answers one question for the other features: who is making th
 | `core/auth-oidc`         | Signs browsers in through identity providers, the `oidc_accounts` and `oidc_states` tables                            |
 | `methods/auth-password`  | Verifies an email and a password                                                                                      |
 | `methods/auth-google`    | Describes Google to `core/auth-oidc`: its credentials and where its profile keeps the name                            |
+| `methods/auth-github`    | The same for GitHub, which has one field for the whole name                                                           |
 | `transports/auth-cookie` | `cookieTransport`, type `cookie`: a session cookie, the `cookie_sessions` table                                       |
 | `transports/auth-bearer` | `bearerTransport`, type `bearer`: an access token and a refresh token, the `bearer_refresh_tokens` table              |
 
@@ -82,7 +83,19 @@ For browsers, the first request to a method with `@CurrentUserClaims()` loads th
 | `GET /auth/oidc/:provider/login`    | Redirects to the provider. `?redirectTo=/path` sets where to return, `?link=true` links accounts |
 | `GET /auth/oidc/:provider/callback` | Signs the user in with a session cookie and redirects                                            |
 
-Open the login route as a page, not with `fetch()`. Register `<AUTH_OIDC_CALLBACK_ORIGIN>/auth/oidc/google/callback` as the redirect URI in the Google console. Without `redirectTo` the browser returns to `AUTH_OIDC_REDIRECT_AFTER_LOGIN`.
+Open the login route as a page, not with `fetch()`. Register `<AUTH_OIDC_CALLBACK_ORIGIN>/auth/oidc/google/callback` as the redirect URI in the Google console, and the same with `github` in the GitHub OAuth App. Without `redirectTo` the browser returns to `AUTH_OIDC_REDIRECT_AFTER_LOGIN`.
+
+A failed callback returns to `AUTH_OIDC_REDIRECT_AFTER_ERROR` with a code in `?error=`, and the reason goes to the log:
+
+| Code                   | What happened                                                                            |
+| ---------------------- | ---------------------------------------------------------------------------------------- |
+| `access_denied`        | The user cancelled the sign-in                                                           |
+| `login_expired`        | The login is unknown, already used, older than 10 minutes, or started in another browser |
+| `account_refused`      | The identity to link belongs to another user                                             |
+| `provider_unavailable` | The provider did not answer                                                              |
+| `login_failed`         | Anything else, such as wrong credentials of the application                              |
+
+The login route answers with JSON when it fails.
 
 An account is found by the provider and the user's id there, never by email: nobody confirms the emails of `auth-password`, so a person who uses both a password and Google gets two users. To get one, they sign in and open the login route with `?link=true`.
 

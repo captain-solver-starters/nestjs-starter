@@ -102,10 +102,22 @@ describe('Auth OIDC (e2e)', () => {
     return account;
   };
 
+  const expectError = async (callback: request.Test, error: string) => {
+    const response = await callback.expect(302);
+    expect(response.get('Location')).toBe(`/sign-in?error=${error}`);
+    expect(response.get('Set-Cookie')).toBeUndefined();
+  };
+
   const answerAsIdentityProvider = async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = input instanceof Request ? input.url : input.toString();
     if (url === `${origin}/token`) {
       const code = (init!.body as URLSearchParams).get('code');
+      if (code === 'outage') {
+        return new Response(null, { status: 503 });
+      }
+      if (code === 'rejected') {
+        return Response.json({ error: 'invalid_grant' }, { status: 400 });
+      }
       return Response.json({ access_token: code, token_type: 'Bearer' });
     }
     if (url === `${origin}/userinfo`) {
@@ -117,6 +129,7 @@ describe('Auth OIDC (e2e)', () => {
 
   beforeAll(async () => {
     vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('AUTH_OIDC_REDIRECT_AFTER_ERROR', '/sign-in');
     vi.spyOn(globalThis, 'fetch').mockImplementation(answerAsIdentityProvider);
     const moduleFixture = await Test.createTestingModule({
       imports: [cookieTransport.module, TestIdentityModule, OtherIdentityModule],
@@ -201,15 +214,21 @@ describe('Auth OIDC (e2e)', () => {
     const subject = createIdentity();
     const { state, transactionCookie } = await startLogin();
 
-    await finishLogin(subject, state).expect(400);
-    await finishLogin(subject, state, transactionCookie).expect(302);
-    await finishLogin(subject, state, transactionCookie).expect(400);
+    await expectError(finishLogin(subject, state), 'login_expired');
+    const response = await finishLogin(subject, state, transactionCookie).expect(302);
+    expect(response.get('Location')).toBe('/');
+    await expectError(finishLogin(subject, state, transactionCookie), 'login_expired');
   });
 
-  it('refuses a cancelled login', async () => {
+  it.each([
+    ['error=access_denied', 'access_denied'],
+    ['error=server_error', 'login_failed'],
+    ['code=rejected', 'login_failed'],
+    ['code=outage', 'provider_unavailable'],
+  ])('returns the browser with an error after %s', async (query, error) => {
     const { state, transactionCookie } = await startLogin();
 
-    await get(`/auth/oidc/test/callback?error=access_denied&state=${state}`, transactionCookie).expect(400);
+    await expectError(get(`/auth/oidc/test/callback?${query}&state=${state}`, transactionCookie), error);
   });
 
   it('links another identity to the signed-in user', async () => {
@@ -228,7 +247,7 @@ describe('Auth OIDC (e2e)', () => {
     const { session } = await signIn(createIdentity());
     const { state, transactionCookie } = await startLogin('?link=true', session);
 
-    await finishLogin(taken, state, transactionCookie, session).expect(403);
+    await expectError(finishLogin(taken, state, transactionCookie, session), 'account_refused');
     await expect(findAccount(taken)).resolves.toMatchObject({ userId: owner.id });
   });
 
