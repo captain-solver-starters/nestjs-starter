@@ -1,3 +1,0 @@
-export const COOKIE_TRANSPORT = Symbol('COOKIE_TRANSPORT');
-
-export const BEARER_TRANSPORT = Symbol('BEARER_TRANSPORT');

@@ -1,18 +1,11 @@
-import { type DynamicModule, Module } from '@nestjs/common';
-import type { LoginTransportDefinition } from '@/features/auth/core/auth-core';
+import { Module } from '@nestjs/common';
 import { AuthHandoffModule } from '@/features/auth/core/auth-handoff';
 import { OidcBridge } from '@/features/auth/core/auth-oidc';
+import { AuthBearerModule } from '@/features/auth/transports/auth-bearer';
 import { AuthGithubModule } from '../../auth-github.module.js';
 
 @OidcBridge({ provider: 'github', transport: 'bearer' })
 @Module({
-  imports: [AuthGithubModule, AuthHandoffModule],
+  imports: [AuthGithubModule, AuthBearerModule, AuthHandoffModule],
 })
-export class AuthGithubBearerModule {
-  static register({ module }: LoginTransportDefinition<'bearer'>): DynamicModule {
-    return {
-      module: AuthGithubBearerModule,
-      imports: [module],
-    };
-  }
-}
+export class AuthGithubBearerModule {}

@@ -1,16 +1,7 @@
-import {
-  Body,
-  Controller,
-  HttpCode,
-  Inject,
-  Post,
-  StandardSchemaValidationPipe,
-  UseGuards,
-  UsePipes,
-} from '@nestjs/common';
+import { Body, Controller, HttpCode, Post, StandardSchemaValidationPipe, UseGuards, UsePipes } from '@nestjs/common';
 import type { TokenPair } from '@nestjs/authentication';
 import { ThrottlerGuard } from '@nestjs/throttler';
-import { type LoginTransport, BEARER_TRANSPORT } from '@/features/auth/core/auth-core';
+import { AuthBearerService } from '@/features/auth/transports/auth-bearer';
 import { UseThrottle } from '@/shared/throttler';
 import {
   authPasswordLoginOptions,
@@ -26,8 +17,7 @@ import { signInSchema, type SignInDto } from '../../dto/sign-in.dto.js';
 export class AuthPasswordBearerController {
   constructor(
     private readonly authPasswordService: AuthPasswordService,
-    @Inject(BEARER_TRANSPORT)
-    private readonly bearerTransport: LoginTransport<'bearer'>,
+    private readonly authBearerService: AuthBearerService,
   ) {}
 
   @UseThrottle([authPasswordThrottlerSignInByIp, authPasswordThrottlerSignInByAccount])
@@ -35,6 +25,6 @@ export class AuthPasswordBearerController {
   @HttpCode(200)
   async issueTokens(@Body({ schema: signInSchema }) signInDto: SignInDto): Promise<TokenPair> {
     const user = await this.authPasswordService.verifyCredentials(signInDto);
-    return this.bearerTransport.signIn(user.id, authPasswordLoginOptions);
+    return this.authBearerService.signIn(user.id, authPasswordLoginOptions);
   }
 }

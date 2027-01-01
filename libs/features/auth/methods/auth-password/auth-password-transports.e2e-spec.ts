@@ -6,8 +6,6 @@ import { eq } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
-import { bearerTransport } from '@/features/auth/transports/auth-bearer';
-import { cookieTransport } from '@/features/auth/transports/auth-cookie';
 import { users } from '@/features/users';
 import { AuthPasswordCookieModule, AuthPasswordBearerModule } from './index.js';
 
@@ -41,7 +39,7 @@ describe('Auth password transports (e2e)', () => {
 
   it('works with cookies only in production', async () => {
     vi.stubEnv('NODE_ENV', 'production');
-    const server = await start(AuthPasswordCookieModule.register(cookieTransport));
+    const server = await start(AuthPasswordCookieModule);
     const email = await signUp(server);
 
     await request(server).post('/auth/token').send({ email, password: 'wrong' }).expect(404);
@@ -56,7 +54,7 @@ describe('Auth password transports (e2e)', () => {
   it('works with bearer tokens only in production', async () => {
     vi.stubEnv('NODE_ENV', 'production');
     vi.stubEnv('AUTH_HANDOFF_REDIRECT_URIS', undefined);
-    const server = await start(AuthPasswordBearerModule.register(bearerTransport));
+    const server = await start(AuthPasswordBearerModule);
     const email = await signUp(server);
 
     await request(server).post('/auth/sign-in').send({ email, password: 'wrong' }).expect(404);

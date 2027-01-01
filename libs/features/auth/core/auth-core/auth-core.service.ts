@@ -8,7 +8,7 @@ export class AuthCoreService implements OnModuleInit {
   onModuleInit(): void {
     if (Object.keys(this.transports).length === 0) {
       throw new Error(
-        'No login transport is registered. Pass one to a feature that signs users in, such as AuthPasswordCookieModule.register().',
+        'No login transport is registered. Import a module that signs users in, such as AuthPasswordCookieModule.',
       );
     }
   }

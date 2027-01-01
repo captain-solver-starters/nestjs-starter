@@ -7,8 +7,8 @@ import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { AuthHandoffModule } from '@/features/auth/core/auth-handoff';
-import { bearerTransport } from '@/features/auth/transports/auth-bearer';
-import { cookieTransport } from '@/features/auth/transports/auth-cookie';
+import { AuthBearerModule } from '@/features/auth/transports/auth-bearer';
+import { AuthCookieModule } from '@/features/auth/transports/auth-cookie';
 import { RolesService, users } from '@/features/users';
 import { oidcAccounts } from './entities/oidc-account.entity.js';
 import { AuthOidcModule, OidcBridge, OidcIdentityProvider } from './index.js';
@@ -160,8 +160,8 @@ describe('Auth OIDC (e2e)', () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(answerAsIdentityProvider);
     const moduleFixture = await Test.createTestingModule({
       imports: [
-        cookieTransport.module,
-        bearerTransport.module,
+        AuthCookieModule,
+        AuthBearerModule,
         AuthHandoffModule,
         TestCookieModule,
         TestBearerModule,

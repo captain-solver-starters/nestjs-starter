@@ -1,17 +1,10 @@
-import { type DynamicModule, Module } from '@nestjs/common';
-import type { LoginTransportDefinition } from '@/features/auth/core/auth-core';
+import { Module } from '@nestjs/common';
 import { OidcBridge } from '@/features/auth/core/auth-oidc';
+import { AuthCookieModule } from '@/features/auth/transports/auth-cookie';
 import { AuthGoogleModule } from '../../auth-google.module.js';
 
 @OidcBridge({ provider: 'google', transport: 'cookie' })
 @Module({
-  imports: [AuthGoogleModule],
+  imports: [AuthGoogleModule, AuthCookieModule],
 })
-export class AuthGoogleCookieModule {
-  static register({ module }: LoginTransportDefinition<'cookie'>): DynamicModule {
-    return {
-      module: AuthGoogleCookieModule,
-      imports: [module],
-    };
-  }
-}
+export class AuthGoogleCookieModule {}

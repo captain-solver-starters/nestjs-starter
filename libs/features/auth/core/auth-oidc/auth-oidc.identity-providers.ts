@@ -19,7 +19,7 @@ export const collectIdentityProviders = (modules: ModulesContainer): Map<string,
   }
   if (collected.size === 0) {
     throw new Error(
-      'No identity provider is registered. Import one instead of AuthOidcModule, such as AuthGoogleCookieModule.register().',
+      'No identity provider is registered. Import one instead of AuthOidcModule, such as AuthGoogleCookieModule.',
     );
   }
   return collected;

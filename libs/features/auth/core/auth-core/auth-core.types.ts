@@ -1,4 +1,3 @@
-import type { Type } from '@nestjs/common';
 import type { TokenPair } from '@nestjs/authentication';
 import type { UserWithRoles } from '@/features/users';
 
@@ -29,9 +28,4 @@ export interface BearerLoginTransport extends LoginTransport<'bearer'> {
 export interface LoginTransports {
   cookie: LoginTransport<'cookie'>;
   bearer: BearerLoginTransport;
-}
-
-export interface LoginTransportDefinition<T extends LoginType> {
-  module: Type;
-  service: Type<LoginTransport<T>>;
 }

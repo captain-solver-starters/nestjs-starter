@@ -11,16 +11,16 @@ Signs users in and answers one question for the other features: who is making th
 | `methods/auth-google`    | Describes Google to `core/auth-oidc`: its credentials and where its profile keeps the name                            |
 | `methods/auth-github`    | The same for GitHub, which has one field for the whole name                                                           |
 | `methods/auth-telegram`  | The same for Telegram, which never sends an email                                                                     |
-| `transports/auth-cookie` | `cookieTransport`, type `cookie`: a session cookie, the `cookie_sessions` table                                       |
-| `transports/auth-bearer` | `bearerTransport`, type `bearer`: an access token and a refresh token, the `bearer_refresh_tokens` table              |
+| `transports/auth-cookie` | Type `cookie`: a session cookie, the `cookie_sessions` table                                                          |
+| `transports/auth-bearer` | Type `bearer`: an access token and a refresh token, the `bearer_refresh_tokens` table                                 |
 
 A method proves who the user is. A transport keeps the user signed in after that: it issues the cookie or the tokens, checks them on every request, and revokes them. A bridge connects a method to one type of transport and adds the sign-in route for it. `auth-core` knows none of them: methods and transports import it, and it does not import them.
 
-`methods/auth-password` holds three modules. `AuthPasswordModule` signs users up and verifies passwords, and knows nothing about transports. `AuthPasswordCookieModule` and `AuthPasswordBearerModule` in `bridges/` import it, and each is a bridge to one type of transport. Only the bridges are exported. The application chooses the transports:
+`methods/auth-password` holds three modules. `AuthPasswordModule` signs users up and verifies passwords, and knows nothing about transports. `AuthPasswordCookieModule` and `AuthPasswordBearerModule` in `bridges/` import it, and each is a bridge to one type of transport, whose module it also imports. Only the bridges are exported. The application chooses the transports by the bridges it imports:
 
 ```typescript
 @Module({
-  imports: [AuthPasswordCookieModule.register(cookieTransport), AuthPasswordBearerModule.register(bearerTransport)],
+  imports: [AuthPasswordCookieModule, AuthPasswordBearerModule],
 })
 export class AuthSetupModule {}
 ```
@@ -31,7 +31,7 @@ After a sign-up, `AuthPasswordModule` emits the event `auth-password.signed-up` 
 
 ```typescript
 @Module({
-  imports: [AuthGoogleCookieModule.register(cookieTransport), AuthGoogleBearerModule.register(bearerTransport)],
+  imports: [AuthGoogleCookieModule, AuthGoogleBearerModule],
 })
 export class AuthSetupModule {}
 ```
@@ -40,7 +40,7 @@ The bearer bridges also import `core/auth-handoff`. It is not a transport: it de
 
 The routes are shared, so `auth-oidc` answers 404 for a provider without the bridge a route needs.
 
-`auth/index.ts` exports only what other features need: `AuthModule`, `@CurrentUser()`, `@CurrentUserClaims()` and the type `UserClaims`. The rest of `auth-core`, such as `AuthCoreService` and `COOKIE_TRANSPORT`, is for methods and transports. They are not exported from `auth/index.ts` either: otherwise a feature that needs one decorator would load all of them.
+`auth/index.ts` exports only what other features need: `AuthModule`, `@CurrentUser()`, `@CurrentUserClaims()` and the type `UserClaims`. The rest of `auth-core`, such as `AuthCoreService` and `AuthOptions`, is for methods and transports. They are not exported from `auth/index.ts` either: otherwise a feature that needs one decorator would load all of them.
 
 `AuthModule` re-exports `AuthCoreModule`, so that other features do not depend on how this folder is organized inside.
 
@@ -129,7 +129,7 @@ No session is created, and a user signed in to the website in the same browser s
 - Import `@CurrentUser()` from `@/features/auth`, not from `@nestjs/authentication`. The linter rejects the second one. Use only one of `@CurrentUser()` and `@CurrentUserClaims()` in a method. Using both stops the application from starting.
 - Do not use `@CurrentUserClaims()` where a deleted user or a revoked role must lose access at once, such as admin routes.
 - `AuthOidcModule` has no `register()`: every identity provider imports the same module, and a dynamic one would be created once per provider.
-- An application with identity providers and only bearer bridges must also import `cookieTransport.module`. `@nestjs/authentication` requires a session store for them in production, even though no session is created.
+- An application with identity providers and only bearer bridges must also import `AuthCookieModule`. `@nestjs/authentication` requires a session store for them in production, even though no session is created.
 - Sign users in with a `LoginTransport`, not `SignInService` or `TokenService`. The bearer transport also puts the roles in the access token.
 - A provider registered with `AuthenticationRegistry` must check `AcceptUserClaims`, the mark `@CurrentUserClaims()` leaves on a method: one that loads the user skips marked methods, one that reads only the token skips all others.
 - Put the guard on the controller, not on its methods. A new method is then closed until it gets `@Public()`.
