@@ -16,7 +16,7 @@ describe('AuthCoreService', () => {
   });
 
   it('signs out everywhere with every transport', async () => {
-    const transports = [createTransport('session'), createTransport('token')];
+    const transports = [createTransport('cookie'), createTransport('bearer')];
     transports.forEach((transport) => service.registerTransport(transport));
 
     await service.signOutEverywhere(userId);
@@ -27,9 +27,9 @@ describe('AuthCoreService', () => {
   });
 
   it('refuses two transports of one type', () => {
-    service.registerTransport(createTransport('token'));
+    service.registerTransport(createTransport('bearer'));
 
-    expect(() => service.registerTransport(createTransport('token'))).toThrow('already registered');
+    expect(() => service.registerTransport(createTransport('bearer'))).toThrow('already registered');
   });
 
   it('refuses to start without transports', () => {

@@ -6,6 +6,13 @@
     "no-restricted-imports": [
       "error",
       {
+        "paths": [
+          {
+            "name": "@nestjs/authentication",
+            "importNames": ["CurrentUser"],
+            "message": "Import CurrentUser from '@/features/auth'."
+          }
+        ],
         "patterns": [
           {
             "group": ["@/features/**/*.js", "@/shared/**/*.js"],
@@ -30,6 +37,22 @@
                 "group": ["**/features/**"],
                 "message": "shared must not import features."
               },
+              {
+                "group": ["@/features/**/*.js", "@/shared/**/*.js"],
+                "message": "Import the module through its index.ts, for example '@/features/users'."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["libs/features/auth/core/auth-core/auth-core.decorators.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
               {
                 "group": ["@/features/**/*.js", "@/shared/**/*.js"],
                 "message": "Import the module through its index.ts, for example '@/features/users'."

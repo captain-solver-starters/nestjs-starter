@@ -1,10 +1,10 @@
 import { applyDecorators, createParamDecorator, type ExecutionContext } from '@nestjs/common';
-import { Authenticate, CurrentUser } from '@nestjs/authentication';
+import { Authenticate, CurrentUser as LibraryCurrentUser } from '@nestjs/authentication';
 import { Reflector } from '@nestjs/core';
 import type { UserWithRoles } from '@/features/users';
-import type { TokenUser } from './auth-core.types.js';
+import type { UserClaims } from './auth-core.types.js';
 
-export const AcceptTokenUser = Reflector.createDecorator<true>();
+export const AcceptUserClaims = Reflector.createDecorator<true>();
 
 const usedDecorators = new WeakMap<object, string>();
 
@@ -27,15 +27,15 @@ const createUserDecorator =
     authenticate(target, key, descriptor);
   };
 
-const readTokenUser = createParamDecorator((_: unknown, context: ExecutionContext): TokenUser | null => {
-  const { user } = context.switchToHttp().getRequest<{ user?: UserWithRoles | TokenUser | null }>();
+const readUserClaims = createParamDecorator((_: unknown, context: ExecutionContext): UserClaims | null => {
+  const { user } = context.switchToHttp().getRequest<{ user?: UserWithRoles | UserClaims | null }>();
   return user ? { id: user.id, roles: user.roles } : null;
 });
 
-export const CurrentTokenUser = createUserDecorator(
-  'CurrentTokenUser',
-  readTokenUser,
-  applyDecorators(AcceptTokenUser(true), Authenticate()),
+export const CurrentUserClaims = createUserDecorator(
+  'CurrentUserClaims',
+  readUserClaims,
+  applyDecorators(AcceptUserClaims(true), Authenticate()),
 );
 
-export const CurrentFullUser = createUserDecorator('CurrentFullUser', () => CurrentUser(), Authenticate());
+export const CurrentUser = createUserDecorator('CurrentUser', () => LibraryCurrentUser(), Authenticate());

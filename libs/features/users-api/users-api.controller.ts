@@ -16,7 +16,7 @@ import {
 } from '@nestjs/common';
 import { AuthenticationGuard } from '@nestjs/authentication';
 import { AuthorizationGuard, Can } from '@nestjs/authorization';
-import { CurrentFullUser } from '@/features/auth';
+import { CurrentUser } from '@/features/auth';
 import { type RoleName, RolesService, type UserWithRoles, UsersService } from '@/features/users';
 import { listUsersSchema, type ListUsersDto } from './dto/list-users.dto.js';
 import { updateUserSchema, type UpdateUserDto } from './dto/update-user.dto.js';
@@ -55,7 +55,7 @@ export class UsersApiController {
   @HttpCode(204)
   async remove(
     @Param('id', { schema: userIdSchema }) id: string,
-    @CurrentFullUser() currentUser: UserWithRoles,
+    @CurrentUser() currentUser: UserWithRoles,
   ): Promise<void> {
     if (id === currentUser.id) {
       throw new ForbiddenException('You cannot delete yourself');
@@ -76,7 +76,7 @@ export class UsersApiController {
   async revokeRole(
     @Param('id', { schema: userIdSchema }) id: string,
     @Param('role', { schema: roleNameSchema }) role: RoleName,
-    @CurrentFullUser() currentUser: UserWithRoles,
+    @CurrentUser() currentUser: UserWithRoles,
   ): Promise<UserWithRoles> {
     if (id === currentUser.id) {
       throw new ForbiddenException('You cannot revoke your own roles');

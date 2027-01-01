@@ -5,15 +5,15 @@ import { AuthOptions, collectAuthOptions } from './auth-core.options.js';
 
 @AuthOptions(() => ({ session: { idleTtl: '3d' } }))
 @Module({})
-class SessionModule {}
+class CookieModule {}
 
 @AuthOptions(() => ({ accessToken: { key: 'key' }, refreshToken: false }))
 @Module({})
-class TokenModule {}
+class BearerModule {}
 
 @AuthOptions(() => ({ session: {} }))
 @Module({})
-class OtherSessionModule {}
+class OtherCookieModule {}
 
 @Module({})
 class PlainModule {}
@@ -25,7 +25,7 @@ describe('collectAuthOptions', () => {
   };
 
   it('merges the options of the imported modules', async () => {
-    await expect(collect(SessionModule, PlainModule, TokenModule)).resolves.toEqual({
+    await expect(collect(CookieModule, PlainModule, BearerModule)).resolves.toEqual({
       session: { idleTtl: '3d' },
       accessToken: { key: 'key' },
       refreshToken: false,
@@ -33,14 +33,14 @@ describe('collectAuthOptions', () => {
   });
 
   it('leaves out the options of modules that are not imported', async () => {
-    await expect(collect(SessionModule)).resolves.toEqual({
+    await expect(collect(CookieModule)).resolves.toEqual({
       session: { idleTtl: '3d' },
     });
   });
 
   it('refuses one option set by two modules', async () => {
-    await expect(collect(SessionModule, OtherSessionModule)).rejects.toThrow(
-      'SessionModule and OtherSessionModule both set the "session"',
+    await expect(collect(CookieModule, OtherCookieModule)).rejects.toThrow(
+      'CookieModule and OtherCookieModule both set the "session"',
     );
   });
 });

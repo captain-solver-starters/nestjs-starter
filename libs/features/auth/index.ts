@@ -1,3 +1,3 @@
 export { AuthModule } from './auth.module.js';
-export { CurrentFullUser, CurrentTokenUser } from './core/auth-core/index.js';
-export type { TokenUser } from './core/auth-core/index.js';
+export { CurrentUser, CurrentUserClaims } from './core/auth-core/index.js';
+export type { UserClaims } from './core/auth-core/index.js';

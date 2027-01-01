@@ -1,9 +1,9 @@
 import { Module } from '@nestjs/common';
-import { AuthPasswordModule } from '@/features/auth/methods/auth-password';
-import { jwtTransport } from '@/features/auth/transports/auth-jwt';
-import { cookieSessionTransport } from '@/features/auth/transports/auth-session';
+import { bearerTransport } from '@/features/auth/transports/auth-bearer';
+import { cookieTransport } from '@/features/auth/transports/auth-cookie';
+import { AuthPasswordBearerModule, AuthPasswordCookieModule } from '@/features/auth/methods/auth-password';
 
 @Module({
-  imports: [AuthPasswordModule.register({ session: cookieSessionTransport, token: jwtTransport })],
+  imports: [AuthPasswordBearerModule.register(bearerTransport), AuthPasswordCookieModule.register(cookieTransport)],
 })
 export class AuthSetupModule {}

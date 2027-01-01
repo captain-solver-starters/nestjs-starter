@@ -1,3 +1,3 @@
-export const SESSION_TRANSPORT = Symbol('SESSION_TRANSPORT');
+export const COOKIE_TRANSPORT = Symbol('COOKIE_TRANSPORT');
 
-export const TOKEN_TRANSPORT = Symbol('TOKEN_TRANSPORT');
+export const BEARER_TRANSPORT = Symbol('BEARER_TRANSPORT');
