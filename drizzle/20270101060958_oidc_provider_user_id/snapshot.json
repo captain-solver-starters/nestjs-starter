@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "708466a5-22e5-4eac-98cc-7e9867365a7a",
+  "prevIds": [
+    "604294cc-97f9-45a0-a009-17a41bec9317"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "oidc_accounts",
+        "provider_user_id"
+      ],
+      "writes": [
+        "s|col|public.oidc_accounts.provider_user_id",
+        "n|col|public.oidc_accounts.provider_user_id",
+        "e|col|public.oidc_accounts.provider_user_id"
+      ],
+      "reads": [
+        "n|tbl|public.oidc_accounts",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "oidc_accounts",
+        "name": "provider_user_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

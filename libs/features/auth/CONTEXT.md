@@ -107,7 +107,9 @@ The login routes answer with JSON when they fail.
 
 An account is found by the provider and the user's id there, never by email: nobody confirms the emails of `auth-password`, so a person who uses both a password and Google gets two users. To get one, they sign in and open the login route with `?link=true`.
 
-`oidc_accounts.email` holds the address only if the provider verified it, and is updated on every sign-in. Telegram has no emails, so it is always empty there. `subject` is not the Telegram user id that the Bot API needs: that one is the `id` claim, which is not stored.
+`oidc_accounts.email` holds the address only if the provider verified it, and is updated on every sign-in. Telegram has no emails, so it is always empty there.
+
+`oidc_accounts.provider_user_id` holds the user's id in the API of the provider when it differs from `subject`. Only Telegram fills it, with the id that the Bot API takes as `chat_id` in a private chat. Look accounts up by `subject`, not by it.
 
 ### Mobile applications
 

@@ -33,6 +33,7 @@ const origin = 'https://identity.example.com';
     }),
   },
   toPersonName: ({ claims }) => ({ firstName: claims.firstName, lastName: claims.lastName }),
+  toProviderUserId: ({ claims }) => claims.providerUserId,
 }))
 @Module({ imports: [AuthOidcModule] })
 class TestIdentityModule {}
@@ -229,6 +230,20 @@ describe('Auth OIDC (e2e)', () => {
     identities.set(subject, { ...identities.get(subject), emailVerified: false });
     await signIn(subject);
     await expect(findAccount(subject)).resolves.toMatchObject({ email: null });
+  });
+
+  it("saves the user's id at the provider and keeps it when the provider omits it", async () => {
+    const subject = createIdentity();
+    await signIn(subject);
+    await expect(findAccount(subject)).resolves.toMatchObject({ providerUserId: null });
+
+    identities.set(subject, { ...identities.get(subject), providerUserId: 987654321 });
+    await signIn(subject);
+    await expect(findAccount(subject)).resolves.toMatchObject({ providerUserId: '987654321' });
+
+    identities.set(subject, { ...identities.get(subject), providerUserId: undefined });
+    await signIn(subject);
+    await expect(findAccount(subject)).resolves.toMatchObject({ providerUserId: '987654321' });
   });
 
   it('accepts an identity without a usable name', async () => {

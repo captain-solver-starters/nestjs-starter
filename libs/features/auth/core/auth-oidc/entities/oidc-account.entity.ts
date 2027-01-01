@@ -10,6 +10,7 @@ export const oidcAccounts = snakeCase.table(
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
     email: text(),
+    providerUserId: text(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true })
       .notNull()

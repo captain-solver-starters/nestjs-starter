@@ -22,6 +22,12 @@ const personNameSchema = z.object({
   lastName: personNameFields.lastName.optional().catch(undefined),
 });
 
+const providerUserIdSchema = z
+  .union([z.string().min(1), z.int()])
+  .transform(String)
+  .optional()
+  .catch(undefined);
+
 const getVerifiedEmail = ({ email, emailVerified }: OidcProfile): string | null => (emailVerified && email) || null;
 
 @Injectable()
@@ -59,7 +65,7 @@ export class AuthOidcResolver extends OidcAccountResolver {
   private async refreshAccount(profile: OidcProfile): Promise<string | undefined> {
     const [account] = await this.db
       .update(oidcAccounts)
-      .set({ email: getVerifiedEmail(profile) })
+      .set(this.getAccountDetails(profile))
       .where(and(eq(oidcAccounts.provider, profile.provider), eq(oidcAccounts.subject, profile.subject)))
       .returning({ userId: oidcAccounts.userId });
     return account?.userId;
@@ -85,12 +91,20 @@ export class AuthOidcResolver extends OidcAccountResolver {
     userId: string,
     executor: AuthOidcDatabaseExecutor = this.db,
   ): Promise<string> {
-    const email = getVerifiedEmail(profile);
+    const details = this.getAccountDetails(profile);
     const [account] = await executor
       .insert(oidcAccounts)
-      .values({ provider: profile.provider, subject: profile.subject, userId, email })
-      .onConflictDoUpdate({ target: [oidcAccounts.provider, oidcAccounts.subject], set: { email } })
+      .values({ provider: profile.provider, subject: profile.subject, userId, ...details })
+      .onConflictDoUpdate({ target: [oidcAccounts.provider, oidcAccounts.subject], set: details })
       .returning({ userId: oidcAccounts.userId });
     return account.userId;
+  }
+
+  private getAccountDetails(profile: OidcProfile): { email: string | null; providerUserId?: string } {
+    const identityProvider = this.identityProviders.get(profile.provider);
+    return {
+      email: getVerifiedEmail(profile),
+      providerUserId: providerUserIdSchema.parse(identityProvider?.toProviderUserId?.(profile)),
+    };
   }
 }

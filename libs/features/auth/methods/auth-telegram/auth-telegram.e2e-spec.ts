@@ -3,7 +3,7 @@ import type { INestApplication } from '@nestjs/common';
 import { JwtSigner } from '@nestjs/authentication';
 import { getDrizzleToken } from '@nestjs/drizzle';
 import { Test } from '@nestjs/testing';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
@@ -49,6 +49,7 @@ describe('Auth Telegram (e2e)', () => {
       iss: issuer,
       aud: 'telegram-client-id',
       sub: randomUUID(),
+      id: 987654321,
       nonce: location.searchParams.get('nonce'),
       given_name: 'Taras',
       family_name: lastName,
@@ -88,6 +89,11 @@ describe('Auth Telegram (e2e)', () => {
       .set('Cookie', session.split(';')[0])
       .expect(200);
     expect(body).toMatchObject({ firstName: 'Taras', lastName });
+    const accounts = await db
+      .select({ providerUserId: sql`provider_user_id` })
+      .from(sql`oidc_accounts`)
+      .where(sql`user_id = ${body.id}`);
+    expect(accounts).toEqual([{ providerUserId: '987654321' }]);
   });
 
   it.each([{ aud: 'another-client' }, { nonce: 'another-login' }, { iss: 'https://attacker.example' }])(
