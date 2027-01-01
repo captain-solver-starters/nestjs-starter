@@ -10,6 +10,7 @@ Signs users in and answers one question for the other features: who is making th
 | `methods/auth-password`  | Verifies an email and a password                                                                                      |
 | `methods/auth-google`    | Describes Google to `core/auth-oidc`: its credentials and where its profile keeps the name                            |
 | `methods/auth-github`    | The same for GitHub, which has one field for the whole name                                                           |
+| `methods/auth-telegram`  | The same for Telegram, which never sends an email                                                                     |
 | `transports/auth-cookie` | `cookieTransport`, type `cookie`: a session cookie, the `cookie_sessions` table                                       |
 | `transports/auth-bearer` | `bearerTransport`, type `bearer`: an access token and a refresh token, the `bearer_refresh_tokens` table              |
 
@@ -90,7 +91,7 @@ For browsers, the first request to a method with `@CurrentUserClaims()` loads th
 | `GET /auth/oidc/:provider/callback`  | Signs a browser in with a session cookie, or returns to the application with a one-time code               |
 | `POST /auth/token/exchange`          | Exchanges `code` and `codeVerifier` for an access token and a refresh token                                |
 
-Open the login route as a page, not with `fetch()`. Register `<AUTH_OIDC_CALLBACK_ORIGIN>/auth/oidc/google/callback` as the redirect URI in the Google console, and the same with `github` in the GitHub OAuth App. Without `redirectTo` the browser returns to `AUTH_OIDC_REDIRECT_AFTER_LOGIN`.
+Open the login route as a page, not with `fetch()`. Register `<AUTH_OIDC_CALLBACK_ORIGIN>/auth/oidc/google/callback` as the redirect URI in the Google console, the same with `github` in the GitHub OAuth App, and with `telegram` among the Allowed URLs of the bot (`@BotFather`, Login Widget), which also shows the client id and secret. Without `redirectTo` the browser returns to `AUTH_OIDC_REDIRECT_AFTER_LOGIN`.
 
 A failed callback returns to `AUTH_OIDC_REDIRECT_AFTER_ERROR` with a code in `?error=`, and the reason goes to the log:
 
@@ -106,7 +107,7 @@ The login routes answer with JSON when they fail.
 
 An account is found by the provider and the user's id there, never by email: nobody confirms the emails of `auth-password`, so a person who uses both a password and Google gets two users. To get one, they sign in and open the login route with `?link=true`.
 
-`oidc_accounts.email` holds the address only if the provider verified it, and is updated on every sign-in.
+`oidc_accounts.email` holds the address only if the provider verified it, and is updated on every sign-in. Telegram has no emails, so it is always empty there. `subject` is not the Telegram user id that the Bot API needs: that one is the `id` claim, which is not stored.
 
 ### Mobile applications
 
